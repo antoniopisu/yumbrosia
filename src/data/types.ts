@@ -175,4 +175,6 @@ export interface Activity {
 export interface DayInfo {
   date: LocalDate;
   note?: string;
+  /** Giornata registrata solo in parte: esclusa da medie, aderenza e stima adattiva. */
+  partial?: boolean;
 }

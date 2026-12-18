@@ -57,6 +57,10 @@ export function useDayNote(date: LocalDate): string | undefined {
   return useLiveQuery(async () => (await db.dayInfo.get(date))?.note ?? '', [date]);
 }
 
+export function useDayPartial(date: LocalDate): boolean | undefined {
+  return useLiveQuery(async () => (await db.dayInfo.get(date))?.partial ?? false, [date]);
+}
+
 export function useFoodUsage(): Map<string, FoodUsage> | undefined {
   return useLiveQuery(async () => new Map((await db.foodUsage.toArray()).map((u) => [u.ref, u])), []);
 }

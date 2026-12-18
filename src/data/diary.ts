@@ -2,7 +2,7 @@ import type { LocalDate } from '../domain/dates';
 import { snapshotOf, type Food, type Quantity } from '../domain/foods';
 import type { Nutrients } from '../domain/nutrients';
 import { db, newId, nowIso } from './db';
-import type { DiaryEntry } from './types';
+import type { DayInfo, DiaryEntry } from './types';
 import { recordUse } from './usage';
 
 export async function entriesForDate(date: LocalDate): Promise<DiaryEntry[]> {
@@ -93,8 +93,26 @@ export async function copyEntries(
   });
 }
 
+async function updateDayInfo(date: LocalDate, change: { note?: string; partial?: boolean }): Promise<void> {
+  await db.transaction('rw', db.dayInfo, async () => {
+    const current = await db.dayInfo.get(date);
+    const note = change.note !== undefined ? change.note.trim() : current?.note;
+    const partial = change.partial ?? current?.partial ?? false;
+    if (!note && !partial) {
+      await db.dayInfo.delete(date);
+      return;
+    }
+    const row: DayInfo = { date };
+    if (note) row.note = note;
+    if (partial) row.partial = true;
+    await db.dayInfo.put(row);
+  });
+}
+
 export async function setDayNote(date: LocalDate, note: string): Promise<void> {
-  const text = note.trim();
-  if (text) await db.dayInfo.put({ date, note: text });
-  else await db.dayInfo.delete(date);
+  await updateDayInfo(date, { note });
+}
+
+export async function setDayPartial(date: LocalDate, partial: boolean): Promise<void> {
+  await updateDayInfo(date, { partial });
 }

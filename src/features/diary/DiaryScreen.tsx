@@ -3,8 +3,8 @@ import { ActivitySection } from '../progress/Trackers';
 import { SaveMealSheet } from '../savedMeals/SavedMeals';
 import { useState } from 'react';
 import { Link, useParams } from 'wouter';
-import { copyEntries, deleteEntry, setDayNote } from '../../data/diary';
-import { useDayNote, useEntries, useMealSlots } from '../../data/hooks';
+import { copyEntries, deleteEntry, setDayNote, setDayPartial } from '../../data/diary';
+import { useDayNote, useDayPartial, useEntries, useMealSlots } from '../../data/hooks';
 import type { DiaryEntry, MealSlot } from '../../data/types';
 import { addDays, isLocalDate, relativeDayLabel, todayLocal, type LocalDate } from '../../domain/dates';
 import { entryLabel, entryNutrients, totalsOf } from '../../domain/diary';
@@ -92,6 +92,33 @@ function CopySheet({ target, meals, fromDate, onClose }: { target: CopyTarget; m
         <p className="text-footnote text-text-2">Le voci vengono aggiunte a quelle già presenti, con gli stessi valori.</p>
       </div>
     </Sheet>
+  );
+}
+
+function DayPartialToggle({ date }: { date: LocalDate }) {
+  const partial = useDayPartial(date);
+  const id = `parziale-${date}`;
+  if (partial === undefined) return null;
+  return (
+    <div className="flex min-h-11 items-center gap-3 rounded-2xl bg-surface px-4 py-2.5">
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className="block cursor-pointer">
+          Giornata registrata solo in parte
+        </label>
+        <p id={`${id}-desc`} className="text-footnote text-text-2">
+          Esclusa da medie, aderenza e stima del fabbisogno.
+        </p>
+      </div>
+      <input
+        id={id}
+        aria-describedby={`${id}-desc`}
+        type="checkbox"
+        role="switch"
+        checked={partial}
+        onChange={(e) => void setDayPartial(date, e.target.checked)}
+        className="h-8 w-13 shrink-0 cursor-pointer appearance-none rounded-full bg-separator transition-colors before:block before:size-7 before:translate-x-0.5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-accent checked:before:translate-x-5.5"
+      />
+    </div>
   );
 }
 
@@ -240,6 +267,8 @@ export function DiaryScreen() {
       ) : null}
 
       <ActivitySection date={date} />
+
+      {entries && entries.length > 0 ? <DayPartialToggle date={date} /> : null}
 
       <DayNote key={date} date={date} />
 

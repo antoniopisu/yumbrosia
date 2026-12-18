@@ -90,6 +90,18 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 - **Progressi**: una pesata al giorno (id = data), misure con id `tipo:data`, acqua e attività come voci libere.
   Media mobile a 7 giorni di calendario sui soli giorni con dato. Le kcal dell'attività entrano nell'obiettivo solo
   con `settings.activityInBudget` (spento di default); le kcal le inserisce l'utente, nessuna stima.
+- **Statistiche** (`src/domain/stats.ts`): un giorno è "registrato", "parziale" (segnato dall'utente, con kcal
+  mancanti, o il giorno in corso) o "vuoto". Solo i registrati entrano in medie, aderenza (±10% dell'obiettivo) e
+  stima. I giorni vuoti non valgono mai 0: nei grafici sono buchi. 7/30 giorni per giorno, 90/365 per settimana.
+- **Stima adattiva** (`src/domain/adaptive.ts`): finestra di 28 giorni fino a ieri; servono ≥21 giorni registrati,
+  ≥8 pesate distribuite su ≥21 giorni. Fabbisogno = media mangiata − pendenza del peso (regressione) × 7.700;
+  intervallo al 95% da errore della media e della pendenza. La proposta di obiettivi si applica solo con
+  "Applica da oggi" (piano con origine "adattivo"), con le stesse regole di sicurezza della proposta iniziale.
+- **Grafici** (`src/features/charts/`, caricati in lazy loading): SVG propri, un solo asse y, barre/linee/punti,
+  tooltip al tocco, sintesi testuale per VoiceOver e tabella "Mostra i dati". Colori: categoriali slot 1–3 della
+  palette validata (`--chart-1..3`), divergente blu/grigio/arancio per l'aderenza (niente rosso: tono neutro).
+  Palette verificata con lo script del metodo dataviz (CVD e contrasto; in chiaro 2 colori < 3:1 → etichette
+  dirette e tabella obbligatorie).
 - **Tempi**: `nowIso()` è strettamente crescente nella sessione (ordinamenti e "togli l'ultima" senza ambiguità).
 - **Cancellazione totale**: elimina solo il database `yumbrosia` (non le cache dell'app né altri database).
 - **Obiettivi**: `goalPlans` con `startDate`; un piano nello stesso giorno sostituisce il precedente; l'obiettivo di un
@@ -159,7 +171,7 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 3. ✅ Backup e ripristino
 4. ✅ Open Food Facts e codice a barre
 5. ✅ Ricette, pasti salvati, peso, acqua, attività
-6. Grafici, riepiloghi, stima adattiva
+6. ✅ Grafici, riepiloghi, stima adattiva
 7. Accessibilità, prestazioni, rifiniture, README
 
 ## Da fare in fase 7 (prestazioni)

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChartLine, Plus, Ruler, Scale } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { db } from '../../data/db';
 import { useActivities, useMeasurements, useRecentWater, useWeights } from '../../data/hooks';
 import { deleteWeight, saveMeasurements, saveWeight } from '../../data/phase5';
@@ -92,11 +92,11 @@ function WeightCard() {
           <dl className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-surface-2 p-2.5">
               <dt className="text-footnote text-text-2">Ultimo</dt>
-              <dd className="font-semibold tabular">{formatNumber(trend.latest.value, 1)} kg</dd>
+              <dd className="font-semibold tabular">{formatNumber(trend.latest.value, 1, 1)} kg</dd>
             </div>
             <div className="rounded-xl bg-surface-2 p-2.5">
               <dt className="text-footnote text-text-2">Media 7 giorni</dt>
-              <dd className="font-semibold tabular">{formatNumber(trend.average, 1)} kg</dd>
+              <dd className="font-semibold tabular">{formatNumber(trend.average, 1, 1)} kg</dd>
             </div>
             <div className="rounded-xl bg-surface-2 p-2.5">
               <dt className="text-footnote text-text-2">In una settimana</dt>
@@ -114,8 +114,8 @@ function WeightCard() {
                 <button type="button" onClick={() => setOpen(w)} className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left">
                   <span>{relativeDayLabel(w.date)}</span>
                   <span className="text-right tabular">
-                    {formatNumber(w.kg, 1)} kg
-                    <span className="block text-footnote text-text-2">media {formatNumber(avgByDate.get(w.date)?.average ?? w.kg, 1)}</span>
+                    {formatNumber(w.kg, 1, 1)} kg
+                    <span className="block text-footnote text-text-2">media {formatNumber(avgByDate.get(w.date)?.average ?? w.kg, 1, 1)}</span>
                   </span>
                 </button>
               </li>
@@ -261,18 +261,32 @@ function WeekSummary() {
   );
 }
 
+// Grafici, riepilogo e stima adattiva: caricati solo quando si apre questa schermata.
+const ChartsPanel = lazy(() => import('../charts/ChartsPanel'));
+
 export function ProgressScreen() {
   const any = useLiveQuery(async () => (await db.weights.count()) + (await db.diaryEntries.count()) + (await db.water.count()), []);
   return (
     <Screen title="Progressi">
+      {any === 0 ? (
+        <EmptyState icon={<ChartLine className="size-7" />} title="Ancora nessun dato">
+          Registra pasti e peso: qui troverai grafici a 7, 30, 90 giorni e un anno, il riepilogo della settimana e, dopo tre
+          settimane, una stima del tuo fabbisogno reale. I giorni senza dati non contano come zero.
+        </EmptyState>
+      ) : (
+        <Suspense
+          fallback={
+            <p className="text-subhead text-text-2" role="status">
+              Caricamento dei grafici…
+            </p>
+          }
+        >
+          <ChartsPanel />
+        </Suspense>
+      )}
       <WeightCard />
       <MeasurementsCard />
       <WeekSummary />
-      {any === 0 ? (
-        <EmptyState icon={<ChartLine className="size-7" />} title="I grafici arriveranno qui">
-          Calorie, macro, peso e aderenza agli obiettivi a 7, 30, 90 giorni e un anno. I giorni senza dati non contano come zero.
-        </EmptyState>
-      ) : null}
     </Screen>
   );
 }

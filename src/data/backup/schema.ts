@@ -138,7 +138,7 @@ export const foodUsageSchema = z.object({
   lastUsedAt: z.string(),
 });
 
-export const dayInfoSchema = z.object({ date: localDate, note: z.string().optional() });
+export const dayInfoSchema = z.object({ date: localDate, note: z.string().optional(), partial: z.boolean().optional() });
 
 export const offProductSchema = z.object({
   barcode: z.string().regex(/^\d{6,14}$/),
