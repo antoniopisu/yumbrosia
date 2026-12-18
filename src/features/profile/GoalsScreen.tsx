@@ -7,6 +7,7 @@ import { compareLocalDates, formatLongDate, isLocalDate, todayLocal, type LocalD
 import { ACTIVITY_LEVELS, ageOn, bmrFormulaText, bmrMifflin, manualGoalWarnings, proposeGoals } from '../../domain/energy';
 import { formatNumber } from '../../domain/format';
 import { planForDate, WEEKDAY_LABELS, type GoalPlan, type WeekdayTargets } from '../../domain/goals';
+import { useToday } from '../../services/clock';
 import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { BackLink } from '../../ui/BackLink';
 import { Button } from '../../ui/Button';
@@ -176,7 +177,7 @@ export function GoalsScreen() {
   const profile = useProfile();
   const weights = useWeights();
   const plans = useGoalPlans();
-  const today = todayLocal();
+  const today = useToday();
   if (profile === undefined || plans === undefined || weights === undefined) return null;
   const latest = weights[weights.length - 1];
   const current = planForDate(plans, today);

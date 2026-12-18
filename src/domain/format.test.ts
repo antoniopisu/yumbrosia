@@ -13,6 +13,12 @@ describe('formattazione italiana', () => {
     expect(formatNumber(1999.6)).toBe('2.000');
   });
 
+  it('i negativi usano il segno meno tipografico, e si rileggono', () => {
+    expect(formatNumber(-0.33, 2)).toBe('\u22120,33');
+    expect(parseDecimal('\u22120,33')).toBe(-0.33);
+    expect(parseDecimal('-2')).toBe(-2);
+  });
+
   it('un valore mancante non diventa mai 0', () => {
     expect(formatNumber(null)).toBe('—');
     expect(formatKcal(null)).toBe('—');

@@ -155,15 +155,23 @@ export function ActivitySection({ date }: { date: LocalDate }) {
   const total = activities.reduce((t, a) => t + a.kcal, 0);
   return (
     <section className="overflow-hidden rounded-2xl bg-surface" aria-labelledby={`attivita-${date}`}>
-      <div className="flex items-center gap-2 py-1 pr-1 pl-4">
-        <h2 id={`attivita-${date}`} className="min-w-0 flex-1 font-semibold">
-          Attività
-          {activities.length > 0 ? <span className="ml-2 text-subhead font-normal text-text-2 tabular">{formatNumber(total)} kcal</span> : null}
-        </h2>
+      <div className="flex items-center gap-3 py-2 pr-1 pl-4">
+        <span
+          className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${activities.length > 0 ? 'bg-accent-soft text-accent-on-soft' : 'bg-surface-2 text-text-2'}`}
+          aria-hidden="true"
+        >
+          <Dumbbell className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id={`attivita-${date}`} className="font-semibold">
+            Attività
+          </h2>
+          <p className="text-footnote text-text-2 tabular">{activities.length > 0 ? `${formatNumber(total)} kcal` : 'Nessuna attività'}</p>
+        </div>
         <button
           type="button"
           onClick={() => setOpen('nuova')}
-          className="flex size-11 items-center justify-center rounded-full text-accent active:bg-surface-2"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-accent active:bg-surface-2"
           aria-label="Aggiungi attività"
         >
           <Plus className="size-6" aria-hidden="true" />
@@ -174,7 +182,6 @@ export function ActivitySection({ date }: { date: LocalDate }) {
           {activities.map((a) => (
             <li key={a.id}>
               <button type="button" onClick={() => setOpen(a)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-surface-2">
-                <Dumbbell className="size-5 shrink-0 text-accent" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">
                   {a.name}
                   {a.minutes ? <span className="text-text-2"> · {formatNumber(a.minutes)} min</span> : null}
@@ -184,9 +191,7 @@ export function ActivitySection({ date }: { date: LocalDate }) {
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="px-4 pb-3 text-subhead text-text-2">Nessuna attività.</p>
-      )}
+      ) : null}
       {activities.length > 0 && settings ? (
         <p className="border-t border-separator px-4 py-2 text-footnote text-text-2">
           {settings.activityInBudget ? 'Queste calorie si aggiungono all’obiettivo del giorno.' : 'Queste calorie non cambiano l’obiettivo del giorno'} (

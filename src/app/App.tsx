@@ -5,6 +5,7 @@ import { useProfile } from '../data/hooks';
 import { InstallGuide, InstallGuideContent } from '../features/install/InstallGuide';
 import { BackToProfile } from '../features/profile/BackToProfile';
 import { TodayScreen } from '../features/today/TodayScreen';
+import { useToday } from '../services/clock';
 import { ensurePersistOnce } from '../services/storage';
 import { Screen } from '../ui/Screen';
 import { Toaster } from '../ui/toast';
@@ -97,6 +98,8 @@ function Routes() {
 
 function Shell() {
   const profile = useProfile();
+  // Al cambio di giorno (mezzanotte o app riaperta il mattino dopo) si ridisegna tutto con la data nuova.
+  useToday();
   useEffect(() => {
     void ensurePersistOnce();
   }, []);

@@ -1,5 +1,5 @@
-import { ChevronDown } from 'lucide-react';
-import { useId, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { ChevronDown, Search, X } from 'lucide-react';
+import { useId, useRef, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { formatNumber, parseDecimal } from '../domain/format';
 
 /**
@@ -93,6 +93,7 @@ export function NumberField({
           enterKeyHint="done"
           // eslint-disable-next-line jsx-a11y/no-autofocus -- solo nei pannelli aperti apposta per inserire un valore
           autoFocus={autoFocus}
+          data-autofocus={autoFocus ? '' : undefined}
           required={required}
           aria-invalid={invalid || undefined}
           aria-describedby={hint ? `${id}-hint` : undefined}
@@ -152,6 +153,7 @@ export function TextField({ label, value, onChange, placeholder, required, type 
         inputMode={inputMode}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- solo dove si apre un modulo apposta
         autoFocus={autoFocus}
+        data-autofocus={autoFocus ? '' : undefined}
         onChange={(e) => onChange(e.target.value)}
         className={inputClass}
       />
@@ -221,5 +223,52 @@ export function Choice<T extends string>({
         })}
       </div>
     </fieldset>
+  );
+}
+
+interface SearchInputProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Campo più alto, per la ricerca principale di Aggiungi. */
+  tall?: boolean;
+}
+
+/**
+ * Campo di ricerca con lente e pulsante per svuotarlo (44 px, nei colori dell'app: quello nativo di Safari è
+ * piccolo e blu). Dopo averlo svuotato il cursore resta nel campo, pronto per una nuova ricerca.
+ */
+export function SearchInput({ label, value, onChange, tall = false }: SearchInputProps) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-2" aria-hidden="true" />
+      <input
+        ref={ref}
+        type="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`${tall ? 'h-12' : 'h-11'} w-full appearance-none rounded-xl bg-surface pr-11 pl-10 text-text placeholder:text-text-2`}
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={() => {
+            onChange('');
+            ref.current?.focus();
+          }}
+          aria-label="Svuota la ricerca"
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-text-2 active:opacity-60"
+        >
+          <span className="flex size-5 items-center justify-center rounded-full bg-text-2 text-surface" aria-hidden="true">
+            <X className="size-3.5" strokeWidth={3} />
+          </span>
+        </button>
+      ) : null}
+    </div>
   );
 }

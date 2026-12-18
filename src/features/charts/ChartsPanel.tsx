@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useDayStats } from '../../data/stats';
 import { addDays, todayLocal } from '../../domain/dates';
+import { useToday } from '../../services/clock';
 import { formatNumber } from '../../domain/format';
 import { adherenceCounts, bucketize, type Adherence, type Bucket, type DayStat } from '../../domain/stats';
 import { Choice } from '../../ui/fields';
@@ -322,7 +323,7 @@ function AdherenceChart({ days }: { days: DayStat[] }) {
 /** Pannello dei grafici (caricato solo quando si apre Progressi). */
 export default function ChartsPanel() {
   const [period, setPeriod] = useState<Period>('30');
-  const today = todayLocal();
+  const today = useToday();
   const length = Number(period);
   const from = addDays(today, -(length - 1));
   const days = useDayStats({ from, to: today });

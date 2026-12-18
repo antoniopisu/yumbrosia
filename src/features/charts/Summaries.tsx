@@ -6,7 +6,8 @@ import { useGoalPlans, useProfile, useWeights } from '../../data/hooks';
 import { saveGoalPlan } from '../../data/profile';
 import { useDayStats } from '../../data/stats';
 import { ADAPTIVE_RULES, estimateTdee, proposeFromEstimate } from '../../domain/adaptive';
-import { addDays, todayLocal, startOfWeek, type LocalDate } from '../../domain/dates';
+import { addDays, startOfWeek, type LocalDate } from '../../domain/dates';
+import { useToday } from '../../services/clock';
 import { ACTIVITY_LEVELS, ADULT_AGE, ageOn, bmrMifflin, FIBER_AI_G, tdee as tdeeOf, WATER_AI_ML } from '../../domain/energy';
 import { formatNumber } from '../../domain/format';
 import { planForDate, targetsForDate } from '../../domain/goals';
@@ -23,7 +24,7 @@ type Which = 'questa' | 'scorsa';
 
 export function WeekSummaryCard() {
   const [which, setWhich] = useState<Which>('questa');
-  const today = todayLocal();
+  const today = useToday();
   const thisMonday = startOfWeek(today);
   const from = which === 'questa' ? thisMonday : addDays(thisMonday, -7);
   const to = which === 'questa' ? today : addDays(thisMonday, -1);
@@ -123,7 +124,7 @@ function Progress({ label, value, target }: { label: string; value: number; targ
 
 /** Stima adattiva del fabbisogno: mostra l'incertezza e cambia gli obiettivi solo dopo conferma. */
 export function AdaptiveCard() {
-  const today = todayLocal();
+  const today = useToday();
   const to = addDays(today, -1);
   const from = addDays(to, -(ADAPTIVE_RULES.windowDays - 1));
   const days = useDayStats({ from, to });

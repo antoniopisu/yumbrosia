@@ -61,6 +61,9 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 - **Date**: il giorno del diario è una `LocalDate` `YYYY-MM-DD` locale (`src/domain/dates.ts`),
   mai un timestamp UTC. L'aritmetica sui giorni passa da `addDays`/`daysBetween` (sicure con l'ora legale).
   Settimana da lunedì. Gli istanti (es. "salvato alle") sono stringhe ISO.
+  Nelle schermate "oggi" si legge con `useToday()` (`src/services/clock.ts`), non con `todayLocal()` durante il
+  disegno: l'app installata resta sospesa per ore e deve passare al giorno nuovo a mezzanotte e alla riapertura.
+  `todayLocal()` va bene per i valori iniziali dei moduli e nel codice non React.
 - **Numeri**: i calcoli lavorano sui valori pieni; si arrotonda solo in `src/domain/format.ts`.
   Formato italiano con raggruppamento forzato (`1.850 kcal`). Valore mancante = `null`, mostrato come "—", mai 0.
 - **Aggiornamenti**: service worker in modalità prompt. Ogni modulo di inserimento chiama
@@ -68,6 +71,10 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 - **UI**: aree toccabili ≥ 44×44 px, input ≥ 16 px, contrasto AA verificato da
   `tests/unit/contrast.test.ts` sui token di `src/styles/index.css`, `prefers-reduced-motion` rispettato.
   Icone: Lucide (ISC), incluse nel bundle. Nessuna immagine dei prodotti: solo icone per categoria.
+  Nei pannelli (`Sheet`, `<dialog>` nativo) il campo da mettere a fuoco usa `autoFocus` dei nostri campi, che
+  aggiungono `data-autofocus`: `showModal()` altrimenti porterebbe il focus sul pulsante Chiudi.
+  Macronutrienti sempre con gli stessi colori: proteine `--chart-1`, carboidrati `--chart-2`, grassi `--chart-3`;
+  oltre l'obiettivo il colore è `--chart-above` (arancio, mai rosso). Negativi con il segno meno tipografico (−).
 - **Lingua**: interfaccia, commenti e messaggi di commit in italiano.
 - **Import con estensione `.ts`**: solo nei file condivisi con gli script Node (`src/domain/nutrients.ts`,
   `src/data/usav/schema.ts`), perché Node esegue il TypeScript senza bundler.
@@ -109,6 +116,9 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
   anche le minori). Il nome accessibile di un pulsante deve contenere il testo visibile (WCAG 2.5.3).
 - **Tempi**: `nowIso()` è strettamente crescente nella sessione (ordinamenti e "togli l'ultima" senza ambiguità).
 - **Cancellazione totale**: elimina solo il database `yumbrosia` (non le cache dell'app né altri database).
+- **Pasti nascosti**: restano nello storico. Diario e Oggi mostrano i pasti visibili più quelli nascosti (o
+  sconosciuti, "Altro pasto") che hanno voci quel giorno (`mealsForDay` in `src/data/meals.ts`): una voce che conta
+  nei totali non sparisce mai dalla vista. Almeno un pasto resta sempre visibile.
 - **Obiettivi**: `goalPlans` con `startDate`; un piano nello stesso giorno sostituisce il precedente; l'obiettivo di un
   giorno è l'ultimo piano con data ≤ giorno, più l'eventuale valore del giorno della settimana (0 = lunedì).
 

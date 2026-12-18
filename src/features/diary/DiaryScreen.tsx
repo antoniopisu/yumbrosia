@@ -4,9 +4,13 @@ import { SaveMealSheet } from '../savedMeals/SavedMeals';
 import { useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { copyEntries, deleteEntry, setDayNote, setDayPartial } from '../../data/diary';
-import { useDayNote, useDayPartial, useEntries, useMealSlots } from '../../data/hooks';
+import { useActivities, useDayNote, useDayPartial, useEntries, useGoalPlans, useMealSlots, useSettings } from '../../data/hooks';
+import { targetsForDate } from '../../domain/goals';
+import { kcalBudget } from '../../domain/progress';
 import type { DiaryEntry, MealSlot } from '../../data/types';
-import { addDays, isLocalDate, relativeDayLabel, todayLocal, type LocalDate } from '../../domain/dates';
+import { addDays, isLocalDate, relativeDayLabel, type LocalDate } from '../../domain/dates';
+import { mealsForDay } from '../../data/meals';
+import { useToday } from '../../services/clock';
 import { entryLabel, entryNutrients, totalsOf } from '../../domain/diary';
 import { formatNumber } from '../../domain/format';
 import { describeQuantity, type FoodSnapshot, type Quantity } from '../../domain/foods';
@@ -14,6 +18,7 @@ import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
 import { Select, TextField } from '../../ui/fields';
 import { FoodIcon } from '../../ui/FoodIcon';
+import { MealIcon } from '../../ui/MealIcon';
 import { totalText } from '../../ui/nutrition';
 import { Screen } from '../../ui/Screen';
 import { Sheet } from '../../ui/Sheet';
@@ -62,13 +67,15 @@ interface CopyTarget {
 
 function CopySheet({ target, meals, fromDate, onClose }: { target: CopyTarget; meals: MealSlot[]; fromDate: LocalDate; onClose: () => void }) {
   const [date, setDate] = useState<string>(addDays(fromDate, 1));
-  const [mealId, setMealId] = useState(target.entries[0]?.mealId ?? meals[0]?.id ?? '');
+  const first = target.entries[0]?.mealId;
+  const [mealId, setMealId] = useState(meals.some((m) => m.id === first) ? (first ?? '') : (meals[0]?.id ?? ''));
   const valid = isLocalDate(date);
   const copy = async () => {
     if (!valid) return;
     const copies = await copyEntries(target.entries, target.keepMeal ? { date } : { date, mealId });
     onClose();
-    showToast(`Copiate ${copies.length} voci in ${relativeDayLabel(date).toLowerCase()}`, {
+    const what = copies.length === 1 ? 'Copiata 1 voce' : `Copiate ${copies.length} voci`;
+    showToast(`${what} in ${relativeDayLabel(date).toLowerCase()}`, {
       label: 'Annulla',
       run: () => void Promise.all(copies.map((c) => deleteEntry(c.id))),
     });
@@ -151,10 +158,18 @@ function DayNote({ date }: { date: LocalDate }) {
 
 export function DiaryScreen() {
   const params = useParams<{ date?: string }>();
-  const today = todayLocal();
+  const today = useToday();
   const date: LocalDate = params.date && isLocalDate(params.date) ? params.date : today;
-  const meals = useMealSlots();
+  const allMeals = useMealSlots(true);
   const entries = useEntries(date);
+  const meals = allMeals && entries ? mealsForDay(allMeals, entries) : undefined;
+  const visibleMeals = allMeals?.filter((m) => !m.archived);
+  const plans = useGoalPlans();
+  const settings = useSettings();
+  const activities = useActivities(date);
+  const targets = plans ? targetsForDate(plans, date) : null;
+  const activityKcal = (activities ?? []).reduce((t, a) => t + a.kcal, 0);
+  const dayTarget = targets ? kcalBudget(targets.kcal, activityKcal, settings?.activityInBudget ?? false) : null;
   const [open, setOpen] = useState<DiaryEntry | null>(null);
   const [copyTarget, setCopyTarget] = useState<CopyTarget | null>(null);
   const [saveTarget, setSaveTarget] = useState<{ entries: DiaryEntry[]; name: string } | null>(null);
@@ -185,14 +200,35 @@ export function DiaryScreen() {
       ) : null}
 
       {totals && entries && entries.length > 0 ? (
-        <section aria-label="Totale del giorno" className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
-          <span className="text-subhead text-text-2">Totale</span>
-          <span className="text-right">
-            <span className="block font-semibold tabular">{totalText('kcal', totals.kcal)}</span>
-            <span className="block text-footnote text-text-2">
-              P {totalText('protein', totals.protein)} · C {totalText('carbs', totals.carbs)} · G {totalText('fat', totals.fat)}
+        <section aria-label="Totale del giorno" className="rounded-2xl bg-surface px-4 py-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-subhead text-text-2">Totale</span>
+            <span className="font-semibold tabular">
+              {totalText('kcal', totals.kcal)}
+              {dayTarget !== null ? <span className="font-normal text-text-2"> di {formatNumber(dayTarget)}</span> : null}
             </span>
-          </span>
+          </div>
+          {dayTarget !== null && dayTarget > 0 ? (
+            <div
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2"
+              role="progressbar"
+              aria-label="Calorie rispetto all’obiettivo"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(dayTarget)}
+              aria-valuenow={Math.round(totals.kcal.value)}
+            >
+              <div
+                className="h-full rounded-full transition-[width] duration-500"
+                style={{
+                  width: `${Math.min(totals.kcal.value / dayTarget, 1) * 100}%`,
+                  background: totals.kcal.value > dayTarget ? 'var(--chart-above)' : 'var(--accent)',
+                }}
+              />
+            </div>
+          ) : null}
+          <p className="mt-2 text-footnote text-text-2 tabular">
+            P {totalText('protein', totals.protein)} · C {totalText('carbs', totals.carbs)} · G {totalText('fat', totals.fat)}
+          </p>
         </section>
       ) : null}
 
@@ -207,16 +243,20 @@ export function DiaryScreen() {
             const mealTotals = totalsOf(items);
             return (
               <li key={meal.id} className="overflow-hidden rounded-2xl bg-surface">
-                <div className="flex items-center gap-2 py-1 pr-1 pl-4">
-                  <h2 className="min-w-0 flex-1 font-semibold">
-                    {meal.name}
-                    {items.length > 0 ? <span className="ml-2 text-subhead font-normal text-text-2 tabular">{totalText('kcal', mealTotals.kcal)}</span> : null}
-                  </h2>
+                <div className="flex items-center gap-3 py-2 pr-1 pl-4">
+                  <MealIcon mealId={meal.id} muted={items.length === 0} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-semibold">{meal.name}</h2>
+                    <p className="truncate text-footnote text-text-2 tabular">
+                      {items.length > 0 ? totalText('kcal', mealTotals.kcal) : 'Ancora niente'}
+                      {meal.archived ? ' · pasto nascosto' : ''}
+                    </p>
+                  </div>
                   {items.length > 0 ? (
                     <button
                       type="button"
                       onClick={() => setSaveTarget({ entries: items, name: meal.name })}
-                      className="flex size-11 items-center justify-center rounded-full text-text-2 active:bg-surface-2"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full text-text-2 active:bg-surface-2"
                       aria-label={`Salva ${meal.name} come pasto`}
                     >
                       <BookmarkPlus className="size-5" aria-hidden="true" />
@@ -226,19 +266,21 @@ export function DiaryScreen() {
                     <button
                       type="button"
                       onClick={() => setCopyTarget({ entries: items, label: meal.name.toLowerCase(), keepMeal: false })}
-                      className="flex size-11 items-center justify-center rounded-full text-text-2 active:bg-surface-2"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full text-text-2 active:bg-surface-2"
                       aria-label={`Copia ${meal.name}`}
                     >
                       <Copy className="size-5" aria-hidden="true" />
                     </button>
                   ) : null}
-                  <Link
-                    href={`/aggiungi/${meal.id}/${date}`}
-                    className="flex size-11 items-center justify-center rounded-full text-accent active:bg-surface-2"
-                    aria-label={`Aggiungi a ${meal.name}`}
-                  >
-                    <Plus className="size-6" aria-hidden="true" />
-                  </Link>
+                  {meal.archived ? null : (
+                    <Link
+                      href={`/aggiungi/${meal.id}/${date}`}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full text-accent active:bg-surface-2"
+                      aria-label={`Aggiungi a ${meal.name}`}
+                    >
+                      <Plus className="size-6" aria-hidden="true" />
+                    </Link>
+                  )}
                 </div>
                 {items.length > 0 ? (
                   <ul className="divide-y divide-separator border-t border-separator">
@@ -246,9 +288,7 @@ export function DiaryScreen() {
                       <EntryRow key={e.id} entry={e} onOpen={setOpen} />
                     ))}
                   </ul>
-                ) : (
-                  <p className="px-4 pb-3 text-subhead text-text-2">Ancora niente.</p>
-                )}
+                ) : null}
                 {items.length > 0 ? (
                   <p className="border-t border-separator px-4 py-2 text-footnote text-text-2">
                     P {totalText('protein', mealTotals.protein)} · C {totalText('carbs', mealTotals.carbs)} · G {totalText('fat', mealTotals.fat)}
@@ -275,7 +315,7 @@ export function DiaryScreen() {
       {open && isFoodEntry(open) ? <FoodSheet mode={{ kind: 'edit', entry: open }} onClose={() => setOpen(null)} /> : null}
       {open?.kind === 'quick' ? <QuickAddSheet mode={{ kind: 'edit', entry: open }} onClose={() => setOpen(null)} /> : null}
       {saveTarget ? <SaveMealSheet entries={saveTarget.entries} defaultName={saveTarget.name} onClose={() => setSaveTarget(null)} /> : null}
-      {copyTarget && meals ? <CopySheet target={copyTarget} meals={meals} fromDate={date} onClose={() => setCopyTarget(null)} /> : null}
+      {copyTarget && visibleMeals ? <CopySheet target={copyTarget} meals={visibleMeals} fromDate={date} onClose={() => setCopyTarget(null)} /> : null}
     </Screen>
   );
 }

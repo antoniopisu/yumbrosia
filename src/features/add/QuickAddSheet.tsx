@@ -6,6 +6,7 @@ import type { DiaryEntry } from '../../data/types';
 import type { LocalDate } from '../../domain/dates';
 import { relativeDayLabel } from '../../domain/dates';
 import { emptyNutrients } from '../../domain/nutrients';
+import { mealChoices } from '../../data/meals';
 import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
 import { NumberField, Select, TextField } from '../../ui/fields';
@@ -23,7 +24,8 @@ export function QuickAddSheet({ mode, onClose }: { mode: Mode; onClose: () => vo
   const [carbs, setCarbs] = useState<number | null>(initial?.nutrients.carbs ?? null);
   const [fat, setFat] = useState<number | null>(initial?.nutrients.fat ?? null);
   const [mealId, setMealId] = useState(mode.kind === 'add' ? mode.mealId : mode.entry.mealId);
-  const meals = useMealSlots();
+  const allMeals = useMealSlots(true);
+  const meals = allMeals ? mealChoices(allMeals, mode.kind === 'edit' ? mode.entry.mealId : mode.mealId) : undefined;
   useEditingGuard(true);
   const date = mode.kind === 'add' ? mode.date : mode.entry.date;
   const valid = kcal !== null && kcal >= 0;

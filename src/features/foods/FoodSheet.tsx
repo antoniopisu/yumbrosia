@@ -11,6 +11,7 @@ import { relativeDayLabel } from '../../domain/dates';
 import { formatNumber } from '../../domain/format';
 import { nutrientsFor, SOURCE_LABEL, unitOptions, type Food, type FoodSnapshot, type Quantity } from '../../domain/foods';
 import { estimateKcal } from '../../domain/nutrients';
+import { mealChoices } from '../../data/meals';
 import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
 import { NumberField, Select } from '../../ui/fields';
@@ -49,7 +50,8 @@ export function FoodSheet({ mode, onClose, onAdded }: { mode: Mode; onClose: () 
   const [mealId, setMealId] = useState(mode.kind === 'add' ? mode.mealId : mode.entry.mealId);
   const [note, setNote] = useState(mode.kind === 'edit' ? (mode.entry.note ?? '') : '');
   const [saving, setSaving] = useState(false);
-  const meals = useMealSlots();
+  const allMeals = useMealSlots(true);
+  const meals = allMeals ? mealChoices(allMeals, mode.kind === 'edit' ? mode.entry.mealId : mode.mealId) : undefined;
   const usage = useFoodUsage();
   const favorite = usage?.get(food.ref)?.favorite ?? false;
   useEditingGuard(true);

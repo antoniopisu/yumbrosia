@@ -107,6 +107,19 @@ describe('peso e budget', () => {
     expect(weightTrend([])).toBeNull();
   });
 
+  it('nessuna variazione "in una settimana" se la pesata di confronto è di molte settimane prima', () => {
+    const t = weightTrend([
+      { date: d('2026-10-01'), value: 84 },
+      { date: d('2026-12-01'), value: 80 },
+    ]);
+    expect(t?.weeklyChange).toBeNull();
+    const ok = weightTrend([
+      { date: d('2026-11-20'), value: 81 },
+      { date: d('2026-12-01'), value: 80 },
+    ]);
+    expect(ok?.weeklyChange).toBeCloseTo(-1);
+  });
+
   it('le calorie dell’attività entrano nel budget solo se l’opzione è attiva', () => {
     expect(kcalBudget(2000, 300, false)).toBe(2000);
     expect(kcalBudget(2000, 300, true)).toBe(2300);

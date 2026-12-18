@@ -30,6 +30,7 @@ export function MealsScreen() {
   const slots = useMealSlots(true);
   const [newName, setNewName] = useState('');
   if (!slots) return null;
+  const visibleCount = slots.filter((s) => !s.archived).length;
   const add = async () => {
     const name = newName.trim();
     if (!name) return;
@@ -62,6 +63,8 @@ export function MealsScreen() {
             <Button
               variant="plain"
               aria-label={slot.archived ? `Mostra ${slot.name}` : `Nascondi ${slot.name}`}
+              // Almeno un pasto deve restare visibile: altrimenti non si saprebbe dove aggiungere.
+              disabled={!slot.archived && visibleCount <= 1}
               onClick={() => void db.mealSlots.update(slot.id, { archived: !slot.archived })}
             >
               {slot.archived ? <ArchiveRestore className="size-5" aria-hidden="true" /> : <Archive className="size-5" aria-hidden="true" />}

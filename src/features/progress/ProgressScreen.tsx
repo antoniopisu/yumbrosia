@@ -8,6 +8,7 @@ import { MEASUREMENT_KINDS, MEASUREMENT_LABEL, type MeasurementKind, type Weight
 import { addDays, formatLongDate, isLocalDate, relativeDayLabel, todayLocal, type LocalDate } from '../../domain/dates';
 import { formatNumber } from '../../domain/format';
 import { movingAverage, sumForDate, weightTrend } from '../../domain/progress';
+import { useToday } from '../../services/clock';
 import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
@@ -20,7 +21,8 @@ function WeightSheet({ existing, onClose }: { existing?: WeightEntry; onClose: (
   const [date, setDate] = useState<string>(existing?.date ?? todayLocal());
   const [kg, setKg] = useState<number | null>(existing?.kg ?? null);
   useEditingGuard(true);
-  const valid = isLocalDate(date) && kg !== null && kg >= 25 && kg <= 350;
+  const today = useToday();
+  const valid = isLocalDate(date) && date <= today && kg !== null && kg >= 25 && kg <= 350;
   return (
     <Sheet
       open
@@ -59,7 +61,7 @@ function WeightSheet({ existing, onClose }: { existing?: WeightEntry; onClose: (
     >
       <div className="flex flex-col gap-3">
         <NumberField label="Peso" value={kg} onChange={setKg} suffix="kg" min={25} max={350} decimals={1} autoFocus />
-        <TextField label="Giorno" type="date" value={date} max={todayLocal()} onChange={setDate} />
+        <TextField label="Giorno" type="date" value={date} max={today} onChange={setDate} />
         <p className="text-footnote text-text-2">Una pesata al giorno: se ce n’è già una per quel giorno, viene sostituita. Meglio pesarsi sempre alla stessa ora.</p>
       </div>
     </Sheet>
@@ -131,7 +133,8 @@ function WeightCard() {
 }
 
 function MeasurementsSheet({ onClose }: { onClose: () => void }) {
-  const [date, setDate] = useState<string>(todayLocal());
+  const today = useToday();
+  const [date, setDate] = useState<string>(today);
   const current = useLiveQuery(async () => (isLocalDate(date) ? db.measurements.where('date').equals(date).toArray() : []), [date]);
   const [values, setValues] = useState<Partial<Record<MeasurementKind, number | null>>>({});
   useEditingGuard(true);
@@ -144,9 +147,9 @@ function MeasurementsSheet({ onClose }: { onClose: () => void }) {
       footer={
         <Button
           block
-          disabled={!isLocalDate(date) || Object.keys(values).length === 0}
+          disabled={!isLocalDate(date) || date > today || Object.keys(values).length === 0}
           onClick={() => {
-            if (!isLocalDate(date)) return;
+            if (!isLocalDate(date) || date > today) return;
             void saveMeasurements(date, values).then(() => {
               showToast('Misure salvate');
               onClose();
@@ -158,7 +161,7 @@ function MeasurementsSheet({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="flex flex-col gap-3">
-        <TextField label="Giorno" type="date" value={date} max={todayLocal()} onChange={(v) => { setDate(v); setValues({}); }} />
+        <TextField label="Giorno" type="date" value={date} max={today} onChange={(v) => { setDate(v); setValues({}); }} />
         <div className="grid grid-cols-2 gap-3">
           {MEASUREMENT_KINDS.map((k) => (
             <NumberField key={`${date}-${k}`} label={MEASUREMENT_LABEL[k]} value={valueOf(k)} onChange={(v) => setValues((s) => ({ ...s, [k]: v }))} suffix="cm" min={1} decimals={1} />
@@ -213,7 +216,7 @@ function MeasurementsCard() {
 }
 
 function WeekSummary() {
-  const today = todayLocal();
+  const today = useToday();
   const days: LocalDate[] = Array.from({ length: 7 }, (_, i) => addDays(today, -i));
   const water = useRecentWater(days);
   const activities = useActivities();

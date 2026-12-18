@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
-import { addDays, todayLocal, type LocalDate } from '../domain/dates';
+import { addDays, type LocalDate } from '../domain/dates';
+import { useToday } from '../services/clock';
 import { buildDayStats, type DayStat } from '../domain/stats';
 import { db } from './db';
 import { useSettings } from './hooks';
@@ -16,6 +17,7 @@ export interface StatsRange {
  */
 export function useDayStats(range: StatsRange): DayStat[] | undefined {
   const settings = useSettings();
+  const today = useToday();
   const raw = useLiveQuery(async () => {
     const weightsFrom = addDays(range.from, -6); // per la media mobile del primo giorno
     const [entries, plans, activities, infos, weights] = await Promise.all([
@@ -30,7 +32,6 @@ export function useDayStats(range: StatsRange): DayStat[] | undefined {
 
   return useMemo(() => {
     if (!raw || !settings) return undefined;
-    const today = todayLocal();
     const partialDates = new Set<LocalDate>([today, ...raw.infos.filter((i) => i.partial).map((i) => i.date)]);
     return buildDayStats({
       from: range.from,
@@ -42,5 +43,5 @@ export function useDayStats(range: StatsRange): DayStat[] | undefined {
       weights: raw.weights.map((w) => ({ date: w.date, value: w.kg })),
       includeActivity: settings.activityInBudget,
     });
-  }, [raw, settings, range.from, range.to]);
+  }, [raw, settings, range.from, range.to, today]);
 }

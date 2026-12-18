@@ -21,8 +21,8 @@ function formatter(min: number, max: number): Intl.NumberFormat {
 export function formatNumber(value: number | null, maxDecimals = 0, minDecimals = 0): string {
   if (value === null || !Number.isFinite(value)) return '—';
   const out = formatter(minDecimals, maxDecimals).format(value);
-  // Evita "-0" dopo l'arrotondamento.
-  return /^-0([,.]0*)?$/.test(out) ? out.slice(1) : out;
+  // Evita "-0" dopo l'arrotondamento; per i negativi il segno meno tipografico (−), largo quanto il +.
+  return /^-0([,.]0*)?$/.test(out) ? out.slice(1) : out.replace(/^-/, '\u2212');
 }
 
 export function formatKcal(value: number | null): string {
@@ -51,7 +51,7 @@ export function formatBytes(bytes: number): string {
  * Il punto delle migliaia non è ammesso (ambiguo con il punto decimale): "1.500" = 1,5.
  */
 export function parseDecimal(text: string): number | null {
-  const cleaned = text.trim().replace(/\s+/g, '').replace(',', '.');
+  const cleaned = text.trim().replace(/\s+/g, '').replace(/^\u2212/, '-').replace(',', '.');
   if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(cleaned)) return null;
   const value = Number(cleaned);
   return Number.isFinite(value) ? value : null;

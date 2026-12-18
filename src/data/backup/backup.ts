@@ -185,7 +185,8 @@ function newer(a: string | undefined, b: string | undefined): boolean {
  *
  * - replace: svuota e sostituisce con il contenuto del backup.
  * - merge: aggiunge ciò che manca; a parità di identificativo vince la versione modificata più di
- *   recente; dove non c'è una data di modifica resta quella già presente. Preferiti e conteggi si sommano.
+ *   recente; dove non c'è una data di modifica resta quella già presente. Un preferito resta tale e del
+ *   conteggio d'uso vale il maggiore (sommarli gonfierebbe i frequenti a ogni ripristino dello stesso backup).
  */
 export async function applyBackup(data: BackupData, mode: ImportMode): Promise<ImportResult> {
   const result: ImportResult = { added: 0, updated: 0, kept: 0 };

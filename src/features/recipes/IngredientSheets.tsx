@@ -1,4 +1,4 @@
-import { Search, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useFoodUsage } from '../../data/hooks';
 import { useFoodCatalog } from '../../data/catalog';
@@ -7,7 +7,7 @@ import { formatNumber } from '../../domain/format';
 import { nutrientsFor, snapshotOf, SOURCE_LABEL, unitOptions, type Food, type FoodSnapshot, type Quantity } from '../../domain/foods';
 import { COOK_STATE_LABEL, detectCookState, type CookState, type RecipeIngredient } from '../../domain/recipes';
 import { Button } from '../../ui/Button';
-import { Choice, NumberField, Select } from '../../ui/fields';
+import { Choice, NumberField, SearchInput, Select } from '../../ui/fields';
 import { FoodIcon } from '../../ui/FoodIcon';
 import { Sheet } from '../../ui/Sheet';
 
@@ -25,17 +25,7 @@ export function IngredientPicker({ excludeRef, onPick, onClose }: { excludeRef?:
   return (
     <Sheet open onClose={onClose} title="Aggiungi ingrediente">
       <div className="flex flex-col gap-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-2" aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Cerca un ingrediente"
-            placeholder="Cerca un ingrediente"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-11 w-full appearance-none rounded-xl bg-surface pr-3 pl-10 text-text placeholder:text-text-2"
-          />
-        </div>
+        <SearchInput label="Cerca un ingrediente" value={query} onChange={setQuery} />
         <p className="text-footnote text-text-2">
           Suggerimento: scegli la versione <strong>cruda o secca</strong> se pesi gli ingredienti prima di cucinarli. I prodotti
           confezionati si trovano qui dopo averli aperti una volta da Aggiungi o con il codice a barre.

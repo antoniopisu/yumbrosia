@@ -97,7 +97,7 @@ function Editor({ existing }: { existing: Recipe | undefined }) {
                       <span className="block text-footnote text-text-2">{describeQuantity(ing.quantity, ing.food.basis.unit, (x) => formatNumber(x, 1))}</span>
                     </span>
                     <StateBadge state={ing.state} />
-                    <span className="w-16 shrink-0 text-right text-subhead tabular">{n.kcal === null ? 'n.d.' : `${formatNumber(n.kcal)} kcal`}</span>
+                    <span className="min-w-16 shrink-0 text-right text-subhead whitespace-nowrap tabular">{n.kcal === null ? 'n.d.' : `${formatNumber(n.kcal)} kcal`}</span>
                   </button>
                 </li>
               );

@@ -1,4 +1,4 @@
-import { Barcode, ChefHat, ChevronLeft, Flame, PencilLine, ScanBarcode, Search, Star } from 'lucide-react';
+import { Barcode, ChefHat, ChevronLeft, Flame, PencilLine, ScanBarcode, Star } from 'lucide-react';
 import type { SavedMeal } from '../../data/types';
 import { SavedMealSheet, SavedMealsList } from '../savedMeals/SavedMeals';
 import { useDeferredValue, useMemo, useState } from 'react';
@@ -9,14 +9,15 @@ import { isPlausibleBarcode, onlyDigits } from '../../domain/barcode';
 import { OffSearch } from '../off/OffSearch';
 import { BarcodeFlow } from '../scanner/BarcodeFlow';
 import type { FoodUsage } from '../../data/types';
-import { isLocalDate, relativeDayLabel, todayLocal, type LocalDate } from '../../domain/dates';
+import { isLocalDate, relativeDayLabel, type LocalDate } from '../../domain/dates';
+import { useToday } from '../../services/clock';
 import { suggestedMealId } from '../../domain/diary';
 import { formatNumber } from '../../domain/format';
 import { SOURCE_LABEL, type Food } from '../../domain/foods';
 import { Button } from '../../ui/Button';
 import { FoodIcon } from '../../ui/FoodIcon';
 import { Screen } from '../../ui/Screen';
-import { Choice } from '../../ui/fields';
+import { Choice, SearchInput } from '../../ui/fields';
 import { FoodSheet } from '../foods/FoodSheet';
 import { QuickAddSheet } from './QuickAddSheet';
 
@@ -76,7 +77,8 @@ export function AddScreen() {
   const settings = useSettings();
   const [mealOverride, setMealOverride] = useState<string | null>(null);
 
-  const date: LocalDate = params.date && isLocalDate(params.date) ? params.date : todayLocal();
+  const today = useToday();
+  const date: LocalDate = params.date && isLocalDate(params.date) ? params.date : today;
   const mealIds = meals?.map((m) => m.id) ?? [];
   const mealId = mealOverride ?? (params.meal && mealIds.includes(params.meal) ? params.meal : suggestedMealId(new Date(), mealIds));
   const usageMap = useMemo(() => usage ?? new Map<string, FoodUsage>(), [usage]);
@@ -105,10 +107,10 @@ export function AddScreen() {
   return (
     <Screen
       title="Aggiungi"
-      subtitle={relativeDayLabel(date)}
+      subtitle={relativeDayLabel(date, today)}
       leading={
         params.date ? (
-          <Link href={date === todayLocal() ? '/diario' : `/diario/${date}`} className="-ml-2 inline-flex min-h-11 items-center gap-0.5 pr-3 text-accent">
+          <Link href={date === today ? '/diario' : `/diario/${date}`} className="-ml-2 inline-flex min-h-11 items-center gap-0.5 pr-3 text-accent">
             <ChevronLeft className="size-6" aria-hidden="true" />
             Diario
           </Link>
@@ -129,7 +131,6 @@ export function AddScreen() {
         ) : null}
         <form
           role="search"
-          className="relative"
           onSubmit={(e) => {
             e.preventDefault();
             (document.activeElement as HTMLElement | null)?.blur();
@@ -137,16 +138,7 @@ export function AddScreen() {
             else if (offEnabled) setOffTrigger((n) => n + 1);
           }}
         >
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-2" aria-hidden="true" />
-          <input
-            type="search"
-            enterKeyHint="search"
-            aria-label="Cerca un alimento"
-            placeholder="Cerca un alimento"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="min-h-12 w-full rounded-xl bg-surface pr-3 pl-10 text-text placeholder:text-text-2"
-          />
+          <SearchInput label="Cerca un alimento" value={query} onChange={setQuery} tall />
         </form>
       </div>
 

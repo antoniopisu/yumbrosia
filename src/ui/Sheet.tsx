@@ -21,7 +21,12 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // showModal sposta il focus sul primo elemento (il pulsante Chiudi): il campo con autoFocus non lo riceverebbe,
+      // perché React lo mette a fuoco quando il pannello è ancora chiuso. Lo si rimette a fuoco qui.
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -30,7 +35,7 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-0 mx-auto mt-auto max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-t-3xl bg-bg p-0 text-text backdrop:bg-black/45 open:flex open:flex-col"
+      className="sheet m-0 mx-auto mt-auto max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-t-3xl bg-bg p-0 text-text backdrop:bg-black/45 open:flex open:flex-col"
     >
       <header className="flex items-center gap-2 border-b border-separator bg-surface px-4 py-2">
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-body font-semibold">

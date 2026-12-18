@@ -41,16 +41,22 @@ export interface WeightTrend {
   weeklyChange: number | null;
 }
 
+/** Distanza massima (giorni) della media di confronto per la variazione settimanale. */
+export const WEEKLY_CHANGE_MAX_GAP = 13;
+
 export function weightTrend(points: readonly DatedValue[]): WeightTrend | null {
   const averaged = movingAverage(points);
   const last = averaged[averaged.length - 1];
   if (!last) return null;
-  // Media più recente di almeno 7 giorni prima.
+  // Media più recente di almeno 7 giorni prima, ma non oltre 13: con un buco più lungo la "variazione in una
+  // settimana" sarebbe in realtà quella di molte settimane, e non si mostra.
   let previous: AveragedValue | undefined;
   for (let i = averaged.length - 2; i >= 0; i--) {
     const a = averaged[i];
-    if (a && daysBetween(a.date, last.date) >= 7) {
-      previous = a;
+    if (!a) continue;
+    const gap = daysBetween(a.date, last.date);
+    if (gap >= 7) {
+      if (gap <= WEEKLY_CHANGE_MAX_GAP) previous = a;
       break;
     }
   }

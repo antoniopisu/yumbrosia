@@ -2,7 +2,8 @@ import { Bookmark, BookText, ChefHat, DatabaseBackup, Dumbbell, HardDrive, Info,
 import { useEffect, useState } from 'react';
 import { useGoalPlans, useProfile, useSettings, useWeightGoal } from '../../data/hooks';
 import { setMeta } from '../../data/meta';
-import { formatLongDate, todayLocal } from '../../domain/dates';
+import { formatLongDate } from '../../domain/dates';
+import { useToday } from '../../services/clock';
 import { DIRECTION_LABEL } from '../../domain/energy';
 import { formatBytes, formatNumber } from '../../domain/format';
 import { targetsForDate } from '../../domain/goals';
@@ -97,7 +98,8 @@ export function ProfileScreen() {
   const profile = useProfile();
   const plans = useGoalPlans();
   const weightGoal = useWeightGoal();
-  const targets = plans ? targetsForDate(plans, todayLocal()) : null;
+  const today = useToday();
+  const targets = plans ? targetsForDate(plans, today) : null;
   return (
     <Screen title="Profilo">
       <Section title="Tu e i tuoi obiettivi">
