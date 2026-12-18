@@ -1,7 +1,9 @@
 import { Star, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { addFoodEntry, deleteEntry, restoreEntries, updateEntry } from '../../data/diary';
-import { useFoodUsage, useMealSlots } from '../../data/hooks';
+import { useFoodUsage, useMealSlots, useOffProduct } from '../../data/hooks';
+import { offRowToFood } from '../../data/offProducts';
+import { OffProductPanel } from '../off/OffProductPanel';
 import type { DiaryEntry } from '../../data/types';
 import { toggleFavorite } from '../../data/usage';
 import type { LocalDate } from '../../domain/dates';
@@ -34,7 +36,11 @@ export function basisText(food: FoodSnapshot): string {
 
 /** Scelta della quantità con anteprima immediata dei valori, per aggiungere o modificare una voce. */
 export function FoodSheet({ mode, onClose, onAdded }: { mode: Mode; onClose: () => void; onAdded?: (entry: DiaryEntry) => void }) {
-  const food: FoodSnapshot = mode.kind === 'add' ? mode.food : mode.entry.food;
+  // Per i prodotti Open Food Facts si usa la copia salvata, così le correzioni locali si vedono subito.
+  const offBarcode = mode.kind === 'add' && mode.food.source === 'off' ? mode.food.ref.slice(4) : null;
+  const offRow = useOffProduct(offBarcode);
+  const addFood: Food | null = mode.kind === 'add' ? (offRow ? offRowToFood(offRow) : mode.food) : null;
+  const food: FoodSnapshot = addFood ?? (mode.kind === 'edit' ? mode.entry.food : mode.food);
   const options = useMemo(() => unitOptions(food), [food]);
   const initialQuantity = mode.kind === 'edit' ? mode.entry.quantity : null;
   const [unitKey, setUnitKey] = useState(() => (initialQuantity ? unitKeyOf(food, initialQuantity) : (options[0]?.key ?? 'g')));
@@ -58,7 +64,7 @@ export function FoodSheet({ mode, onClose, onAdded }: { mode: Mode; onClose: () 
     setSaving(true);
     try {
       if (mode.kind === 'add') {
-        const entry = await addFoodEntry({ date: mode.date, mealId, food: mode.food, quantity });
+        const entry = await addFoodEntry({ date: mode.date, mealId, food: addFood ?? mode.food, quantity });
         const meal = meals?.find((m) => m.id === mealId)?.name ?? 'diario';
         showToast(`Aggiunto a ${meal}`, {
           label: 'Annulla',
@@ -199,6 +205,7 @@ export function FoodSheet({ mode, onClose, onAdded }: { mode: Mode; onClose: () 
             </p>
           ) : null}
         </details>
+        {offBarcode ? <OffProductPanel barcode={offBarcode} /> : null}
       </div>
     </Sheet>
   );

@@ -17,16 +17,16 @@ const build = (process.env.APP_BUILD ?? 'locale').slice(0, 7);
 
 /**
  * Content-Security-Policy, solo nella build (in sviluppo Vite inietta stili inline).
- * connect-src elenca TUTTE le destinazioni di rete ammesse: per ora solo l'app stessa.
- * Open Food Facts verrà aggiunto qui nella fase 4.
+ * connect-src elenca TUTTE le destinazioni di rete ammesse: l'app stessa e Open Food Facts.
+ * 'wasm-unsafe-eval' serve solo a compilare il lettore di codici a barre (WebAssembly incluso nel bundle).
  */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

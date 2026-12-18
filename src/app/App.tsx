@@ -40,6 +40,7 @@ function Routes() {
       <Route path="/aggiungi" component={AddScreen} />
       <Route path="/aggiungi/:meal/:date" component={AddScreen} />
       <Route path="/alimenti/nuovo" component={CustomFoodEditor} />
+      <Route path="/alimenti/nuovo/codice/:barcode" component={CustomFoodEditor} />
       <Route path="/alimenti/nuovo/:name" component={CustomFoodEditor} />
       <Route path="/alimenti/:id" component={CustomFoodEditor} />
       <Route path="/progressi" component={ProgressScreen} />

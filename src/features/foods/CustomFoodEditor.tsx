@@ -5,6 +5,7 @@ import { useLocation, useParams } from 'wouter';
 import { deleteCustomFood, saveCustomFood, type CustomFoodInput } from '../../data/customFoods';
 import { db } from '../../data/db';
 import type { CustomFood } from '../../data/types';
+import { onlyDigits } from '../../domain/barcode';
 import { formatNumber } from '../../domain/format';
 import type { BaseUnit, Portion } from '../../domain/foods';
 import { estimateKcal, NUTRIENT_INFO, NUTRIENT_KEYS, emptyNutrients, type Nutrients } from '../../domain/nutrients';
@@ -25,10 +26,11 @@ function basisChoiceOf(food: CustomFood | undefined): BasisChoice {
   return 'porzione';
 }
 
-function Editor({ existing, initialName }: { existing: CustomFood | undefined; initialName: string }) {
+function Editor({ existing, initialName, initialBarcode }: { existing: CustomFood | undefined; initialName: string; initialBarcode: string }) {
   const [, navigate] = useLocation();
   const [name, setName] = useState(existing?.name ?? initialName);
   const [brand, setBrand] = useState(existing?.brand ?? '');
+  const [barcode, setBarcode] = useState(existing?.barcode ?? initialBarcode);
   const [basisChoice, setBasisChoice] = useState<BasisChoice>(basisChoiceOf(existing));
   // Per porzione: nome e peso (facoltativo) della porzione a cui si riferiscono i valori.
   const definedOnPortion = existing && basisChoiceOf(existing) === 'porzione';
@@ -61,7 +63,7 @@ function Editor({ existing, initialName }: { existing: CustomFood | undefined; i
     const input: CustomFoodInput = { name: name.trim(), basis, nutrients, portions: basis.unit === 'porzione' ? [] : allPortions, density };
     if (basis.unit === 'porzione') input.portions = [{ label: portionLabel.trim(), amount: 1 }];
     if (brand.trim()) input.brand = brand.trim();
-    if (existing?.barcode) input.barcode = existing.barcode;
+    if (onlyDigits(barcode)) input.barcode = onlyDigits(barcode);
     try {
       await saveCustomFood(input, existing?.id);
       showToast(existing ? 'Alimento aggiornato' : 'Alimento creato');
@@ -93,6 +95,10 @@ function Editor({ existing, initialName }: { existing: CustomFood | undefined; i
         <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
           <TextField label="Nome" value={name} onChange={setName} required autoFocus={!existing && !initialName} />
           <TextField label="Marca" value={brand} onChange={setBrand} placeholder="Facoltativa" />
+          <TextField label="Codice a barre" value={barcode} onChange={setBarcode} placeholder="Facoltativo" inputMode="numeric" />
+          {initialBarcode && !existing ? (
+            <p className="-mt-1 text-footnote text-text-2">Prodotto non trovato: inserisci i valori dell’etichetta, la prossima volta lo trovi con il codice.</p>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
@@ -211,7 +217,7 @@ function Editor({ existing, initialName }: { existing: CustomFood | undefined; i
 }
 
 export function CustomFoodEditor() {
-  const params = useParams<{ id?: string; name?: string }>();
+  const params = useParams<{ id?: string; name?: string; barcode?: string }>();
   const existing = useLiveQuery(async () => (params.id ? ((await db.customFoods.get(params.id)) ?? null) : null), [params.id]);
   if (existing === undefined) return null;
   if (params.id && existing === null) {
@@ -221,5 +227,12 @@ export function CustomFoodEditor() {
       </Screen>
     );
   }
-  return <Editor key={params.id ?? 'nuovo'} existing={existing ?? undefined} initialName={params.name ? decodeURIComponent(params.name) : ''} />;
+  return (
+    <Editor
+      key={params.id ?? 'nuovo'}
+      existing={existing ?? undefined}
+      initialName={params.name ? decodeURIComponent(params.name) : ''}
+      initialBarcode={params.barcode ? onlyDigits(params.barcode) : ''}
+    />
+  );
 }

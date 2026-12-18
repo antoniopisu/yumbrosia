@@ -39,8 +39,19 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 - **Privacy**: nessun backend, account, analytics, tracker, font o script da CDN. Nessun `console.*`
   nell'app (lint). Nessun dato personale reale nel repository, nei test o nelle fixture.
 - **Rete**: `fetch` & co. sono vietati dal lint fuori da `src/services/off/` e `src/data/usav/`.
-  La CSP in `vite.config.ts` elenca le uniche destinazioni (`connect-src`). Per ora solo `'self'`;
-  Open Food Facts si aggiunge nella fase 4.
+  La CSP in `vite.config.ts` elenca le uniche destinazioni (`connect-src`): l'app e i due host di Open Food Facts.
+  OFF si contatta SOLO su azione esplicita (pulsante/Invio, codice a barre), mai mentre si scrive, e mai se
+  `settings.offEnabled` è falso. Limiti locali 14 letture/9 ricerche al minuto (`RateLimiter`), timeout 10 s,
+  429 blocca per `Retry-After`. Identificazione con header `X-User-Agent` (il browser non permette lo User-Agent;
+  il server OFF lo legge, vedi `conf/nginx/snippets/productopener-mappings.include`).
+- **Open Food Facts** (`src/services/off/`): API v3.6, nutrienti da `nutrition.input_sets` (etichetta, nell'unità di
+  vendita) o `aggregated_set`; kJ→kcal con 4,184; sale = sodio × 2,5; modificatore `<` → qualificatore.
+  Prodotti salvati in `offProducts` (fonte e data), correzioni dell'utente in `overrides` (mai inviate).
+  Controlli di plausibilità in `src/domain/quality.ts`. Attribuzione ODbL in ricerca, dettaglio prodotto e Fonti.
+  Nessuna immagine dei prodotti. Nei test nessuna richiesta reale: fixture inventate e `page.route` in Playwright.
+- **Scanner**: `zxing-wasm/reader` caricato solo all'apertura; il `.wasm` è un asset del bundle (precache) e
+  `locateFile` impedisce il download dal CDN predefinito. CSP con `'wasm-unsafe-eval'`. La fotocamera si spegne
+  alla chiusura, su `visibilitychange` e `pagehide`. Due letture uguali di fila prima di accettare un codice.
 - **Origine condivisa**: `antoniopisu.github.io` ospita anche Conti (database `conti`, cache `conti-*`).
   Ogni nome di database/cache/chiave usa il prefisso `yumbrosia`. Non cancellare mai database o cache
   di altri; la cancellazione totale tocca solo i nostri. `persist()` e lo spazio usato valgono per l'intera origine.
@@ -113,6 +124,11 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
   "Informazioni giuridiche" (2019) chiede autorizzazione scritta per la riproduzione: tensione segnalata,
   l'utente ha scelto di procedere con attribuzione. Valori per 100 g di parte edibile; nessuna tabella
   di densità trovata. Codifica di tracce/`<`/mancanti da verificare sul file.
+- Open Food Facts (ri-verificato in fase 4): v3.6 con `nutrition.aggregated_set.per` sempre "100g" o "100ml" e
+  `input_sets` dell'etichetta (`per`, `per_quantity`, `per_unit`, `source`), valori con `unit` e `modifier`.
+  Search-a-licious restituisce anche `nutriments` nei risultati e accetta `X-User-Agent` nel CORS (max-age 600).
+  CORS reale verificato da WebKit (lettura prodotto e ricerca). Condizioni d'uso: citare Open Food Facts e la
+  licenza ODbL con link; uso "1 chiamata = 1 azione reale dell'utente"; copia locale per uso personale ammessa.
 - Open Food Facts: API v3 consigliata (v2 deprecata). v3 prodotto assente → HTTP 404 e
   `result.id = "product_not_found"`. Dalla v3.6 i nutrienti sono in `product.nutrition`
   (`aggregated_set`, `input_sets`) e `nutriments` è vuoto: decidere la versione in fase 4.
@@ -133,14 +149,15 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 1. ✅ Base, PWA, database, CI/deploy, guida installazione
 2. ✅ Importazione alimenti, ricerca, profilo, obiettivi, diario
 3. ✅ Backup e ripristino
-4. Open Food Facts e codice a barre
+4. ✅ Open Food Facts e codice a barre
 5. Ricette, pasti salvati, peso, acqua, attività
 6. Grafici, riepiloghi, stima adattiva
 7. Accessibilità, prestazioni, rifiniture, README
 
 ## Da fare in fase 7 (prestazioni)
 
-- Il bundle principale è ~545 KB (167 KB gzip): caricare in modo pigro Zod, MiniSearch e il caricatore USAV.
+- Il bundle principale è ~605 KB (186 KB gzip): caricare in modo pigro Zod, MiniSearch, il caricatore USAV e il
+  client OFF. Il lettore di codici (JS 43 KB + wasm 959 KB) è già separato; il wasm è in precache per l'uso offline.
 
 ## Verificabile solo su iPhone reale
 

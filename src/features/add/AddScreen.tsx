@@ -1,7 +1,10 @@
-import { Barcode, ChevronLeft, Flame, PencilLine, Search, Star } from 'lucide-react';
+import { Barcode, ChevronLeft, Flame, PencilLine, ScanBarcode, Search, Star } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
-import { useFoodCatalog, useFoodUsage, useMealSlots } from '../../data/hooks';
+import { useFoodCatalog, useFoodUsage, useMealSlots, useSettings } from '../../data/hooks';
+import { isPlausibleBarcode, onlyDigits } from '../../domain/barcode';
+import { OffSearch } from '../off/OffSearch';
+import { BarcodeFlow } from '../scanner/BarcodeFlow';
 import type { FoodUsage } from '../../data/types';
 import { isLocalDate, relativeDayLabel, todayLocal, type LocalDate } from '../../domain/dates';
 import { suggestedMealId } from '../../domain/diary';
@@ -64,6 +67,9 @@ export function AddScreen() {
   const deferredQuery = useDeferredValue(query);
   const [selected, setSelected] = useState<Food | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [barcodeFlow, setBarcodeFlow] = useState<{ code?: string } | null>(null);
+  const [offTrigger, setOffTrigger] = useState(0);
+  const settings = useSettings();
   const [mealOverride, setMealOverride] = useState<string | null>(null);
 
   const date: LocalDate = params.date && isLocalDate(params.date) ? params.date : todayLocal();
@@ -89,6 +95,8 @@ export function AddScreen() {
   }, [usageMap, catalog.byRef]);
 
   const searching = query.trim().length > 0;
+  const typedBarcode = /^[\d\s]{8,16}$/.test(query.trim()) && isPlausibleBarcode(query) ? onlyDigits(query) : null;
+  const offEnabled = settings?.offEnabled ?? false;
 
   return (
     <Screen
@@ -115,7 +123,16 @@ export function AddScreen() {
             options={meals.map((m) => ({ value: m.id, label: m.name }))}
           />
         ) : null}
-        <div className="relative">
+        <form
+          role="search"
+          className="relative"
+          onSubmit={(e) => {
+            e.preventDefault();
+            (document.activeElement as HTMLElement | null)?.blur();
+            if (typedBarcode) setBarcodeFlow({ code: typedBarcode });
+            else if (offEnabled) setOffTrigger((n) => n + 1);
+          }}
+        >
           <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-2" aria-hidden="true" />
           <input
             type="search"
@@ -126,7 +143,7 @@ export function AddScreen() {
             onChange={(e) => setQuery(e.target.value)}
             className="min-h-12 w-full rounded-xl bg-surface pr-3 pl-10 text-text placeholder:text-text-2"
           />
-        </div>
+        </form>
       </div>
 
       {!searching ? (
@@ -139,11 +156,14 @@ export function AddScreen() {
             <PencilLine className="size-6 text-accent" aria-hidden="true" />
             Nuovo alimento
           </Link>
-          <div className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl bg-surface p-2 text-center text-subhead text-text-2" aria-disabled="true">
-            <Barcode className="size-6" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => setBarcodeFlow({})}
+            className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl bg-surface p-2 text-center text-subhead active:bg-surface-2"
+          >
+            <ScanBarcode className="size-6 text-accent" aria-hidden="true" />
             Codice a barre
-            <span className="text-[0.6875rem]">in arrivo</span>
-          </div>
+          </button>
         </div>
       ) : null}
 
@@ -162,18 +182,40 @@ export function AddScreen() {
         </div>
       ) : null}
 
+      {typedBarcode ? (
+        <Button onClick={() => setBarcodeFlow({ code: typedBarcode })}>
+          <Barcode className="size-5" aria-hidden="true" /> Cerca il codice {typedBarcode}
+        </Button>
+      ) : null}
+
       {searching && catalog.index ? (
         results.length > 0 ? (
           <FoodList title={`Risultati (${results.length === MAX_RESULTS ? `primi ${MAX_RESULTS}` : results.length})`} foods={results} usage={usageMap} onSelect={setSelected} />
         ) : (
           <div className="rounded-2xl bg-surface p-5 text-center">
             <p className="font-semibold">Nessun risultato per “{query.trim()}”</p>
-            <p className="mt-1 text-subhead text-text-2">Prova con meno parole, oppure crea un alimento tuo.</p>
+            <p className="mt-1 text-subhead text-text-2">
+              {offEnabled ? 'Prova con meno parole, cerca tra i prodotti confezionati qui sotto o crea un alimento tuo.' : 'Prova con meno parole, oppure crea un alimento tuo.'}
+            </p>
             <Button variant="secondary" className="mt-3" onClick={() => navigate(`/alimenti/nuovo/${encodeURIComponent(query.trim())}`)}>
               Crea “{query.trim()}”
             </Button>
           </div>
         )
+      ) : null}
+
+      {searching && !typedBarcode ? (
+        offEnabled ? (
+          <OffSearch query={query} trigger={offTrigger} onFood={setSelected} />
+        ) : settings ? (
+          <p className="px-4 text-center text-footnote text-text-2">
+            La ricerca dei prodotti confezionati su Open Food Facts è disattivata in{' '}
+            <Link href="/profilo/privacy" className="text-accent underline">
+              Privacy
+            </Link>
+            .
+          </p>
+        ) : null
       ) : null}
 
       {!searching ? (
@@ -197,6 +239,16 @@ export function AddScreen() {
 
       {selected ? <FoodSheet mode={{ kind: 'add', food: selected, date, mealId }} onClose={() => setSelected(null)} /> : null}
       {quickOpen ? <QuickAddSheet mode={{ kind: 'add', date, mealId }} onClose={() => setQuickOpen(false)} /> : null}
+      {barcodeFlow ? (
+        <BarcodeFlow
+          initialCode={barcodeFlow.code}
+          onClose={() => setBarcodeFlow(null)}
+          onFood={(food) => {
+            setBarcodeFlow(null);
+            setSelected(food);
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

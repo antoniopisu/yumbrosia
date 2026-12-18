@@ -2,6 +2,7 @@ import type { LocalDate } from '../domain/dates';
 import type { ActivityLevel, GoalDirection, Sex } from '../domain/energy';
 import type { Basis, Portion } from '../domain/foods';
 import type { Nutrients } from '../domain/nutrients';
+import type { OffProductData } from '../domain/offProduct';
 
 export type { DiaryEntry } from '../domain/diary';
 export type { GoalPlan } from '../domain/goals';
@@ -22,7 +23,16 @@ export interface MetaValues {
   lastBackup: { at: string; encrypted: boolean };
   /** Promemoria del backup rimandato fino a questa data (esclusa). */
   backupSnooze: { until: string };
+  /** Impostazioni dell'app su questo dispositivo. */
+  settings: AppSettings;
 }
+
+export interface AppSettings {
+  /** Ricerche e codici a barre su Open Food Facts (unica richiesta di rete esterna). */
+  offEnabled: boolean;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = { offEnabled: true };
 
 export type MetaKey = keyof MetaValues;
 
@@ -85,6 +95,18 @@ export interface FoodUsage {
   favorite: boolean;
   count: number;
   lastUsedAt: string;
+}
+
+/**
+ * Prodotto Open Food Facts consultato, salvato sul dispositivo con fonte e data.
+ * Tenuto separato dagli alimenti svizzeri e da quelli personali. Le correzioni dell'utente
+ * restano in `overrides` e non toccano i dati originali (né vengono inviate a Open Food Facts).
+ */
+export interface OffProductRow {
+  barcode: string;
+  fetchedAt: string;
+  data: OffProductData;
+  overrides?: { nutrients: Nutrients; updatedAt: string };
 }
 
 export interface DayInfo {

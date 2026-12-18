@@ -140,6 +140,25 @@ export const foodUsageSchema = z.object({
 
 export const dayInfoSchema = z.object({ date: localDate, note: z.string().optional() });
 
+export const offProductSchema = z.object({
+  barcode: z.string().regex(/^\d{6,14}$/),
+  fetchedAt: instant,
+  data: z.object({
+    barcode: z.string(),
+    name: z.string(),
+    brand: z.string().optional(),
+    quantity: z.string().optional(),
+    basis,
+    nutrients,
+    qualifiers: z.partialRecord(z.enum(NUTRIENT_KEYS), qualifier).optional(),
+    portions: z.array(portion),
+    notes: z.array(z.string()),
+    categories: z.array(z.string()).optional(),
+    lastModified: z.number().nullable(),
+  }),
+  overrides: z.object({ nutrients, updatedAt: instant }).optional(),
+});
+
 /** Le chiavi primarie devono essere uniche, tabella per tabella. */
 function unique<T>(key: (row: T) => string, label: string) {
   return (rows: T[], ctx: z.RefinementCtx) => {
@@ -161,6 +180,8 @@ export const backupDataSchema = z.object({
   foodUsage: z.array(foodUsageSchema).default([]).superRefine(unique((r) => r.ref, 'Uso degli alimenti')),
   diaryEntries: z.array(diaryEntrySchema).default([]).superRefine(unique((r) => r.id, 'Diario')),
   dayInfo: z.array(dayInfoSchema).default([]).superRefine(unique((r) => r.date, 'Note dei giorni')),
+  /** Aggiunta nella versione 0.4 dell'app: i backup precedenti non la hanno (default []). */
+  offProducts: z.array(offProductSchema).default([]).superRefine(unique((r) => r.barcode, 'Prodotti Open Food Facts')),
 });
 
 export type BackupData = z.infer<typeof backupDataSchema>;

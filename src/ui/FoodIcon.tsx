@@ -14,6 +14,7 @@ import {
   Ham,
   Milk,
   Nut,
+  Package,
   Pill,
   Popcorn,
   Shapes,
@@ -48,11 +49,11 @@ const BY_CATEGORY: Record<string, LucideIcon> = {
   'Alimenti speciali': Pill,
 };
 
-const SPECIAL: Record<'quick' | 'recipe' | 'default', LucideIcon> = { quick: Flame, recipe: ChefHat, default: UtensilsCrossed };
+const SPECIAL: Record<'quick' | 'recipe' | 'off' | 'default', LucideIcon> = { quick: Flame, recipe: ChefHat, off: Package, default: UtensilsCrossed };
 
 /** Chiave dell'icona: la categoria principale, oppure "quick", "recipe" o "default". */
 export function iconKey(category: string | undefined, source?: FoodSource | 'quick'): string {
-  if (source === 'quick' || source === 'recipe') return source;
+  if (source === 'quick' || source === 'recipe' || source === 'off') return source;
   const main = category?.split('/')[0];
   return main && main in BY_CATEGORY ? main : 'default';
 }

@@ -6,7 +6,18 @@ import { NUTRIENT_KEYS, type NutrientKey } from '../../domain/nutrients';
 import { SOURCE_LABEL } from '../../domain/foods';
 import { db } from '../db';
 import { LATEST_SCHEMA_VERSION } from '../schema';
-import { DEFAULT_MEAL_SLOTS, type CustomFood, type DayInfo, type DiaryEntry, type FoodUsage, type GoalPlan, type MealSlot, type Profile, type WeightGoal } from '../types';
+import {
+  DEFAULT_MEAL_SLOTS,
+  type CustomFood,
+  type DayInfo,
+  type DiaryEntry,
+  type FoodUsage,
+  type GoalPlan,
+  type MealSlot,
+  type OffProductRow,
+  type Profile,
+  type WeightGoal,
+} from '../types';
 import { decryptText, encryptText } from './crypto';
 import {
   BACKUP_FORMAT,
@@ -22,7 +33,7 @@ import {
 
 /** Tabelle Dexie coinvolte nel backup (stesso nome delle chiavi di BackupData). */
 function tables() {
-  return [db.profile, db.goalPlans, db.weightGoals, db.mealSlots, db.customFoods, db.foodUsage, db.diaryEntries, db.dayInfo];
+  return [db.profile, db.goalPlans, db.weightGoals, db.mealSlots, db.customFoods, db.foodUsage, db.diaryEntries, db.dayInfo, db.offProducts];
 }
 
 export async function createBackup(): Promise<Backup> {
@@ -36,6 +47,7 @@ export async function createBackup(): Promise<Backup> {
       foodUsage: await db.foodUsage.toArray(),
       diaryEntries: await db.diaryEntries.toArray(),
       dayInfo: await db.dayInfo.toArray(),
+      offProducts: await db.offProducts.toArray(),
     };
     return {
       app: 'yumbrosia',
@@ -160,6 +172,7 @@ export async function applyBackup(data: BackupData, mode: ImportMode): Promise<I
       await db.foodUsage.bulkAdd(data.foodUsage as FoodUsage[]);
       await db.diaryEntries.bulkAdd(data.diaryEntries as DiaryEntry[]);
       await db.dayInfo.bulkAdd(data.dayInfo as DayInfo[]);
+      await db.offProducts.bulkAdd(data.offProducts as OffProductRow[]);
       result.added = BACKUP_TABLES.reduce((n, t) => n + data[t].length, 0);
       return;
     }
@@ -198,6 +211,10 @@ export async function applyBackup(data: BackupData, mode: ImportMode): Promise<I
     await mergeBy<CustomFood>(db.customFoods as Table<CustomFood, string>, data.customFoods, (r) => r.id, byUpdated);
     await mergeBy<DiaryEntry>(db.diaryEntries as Table<DiaryEntry, string>, data.diaryEntries, (r) => r.id, byUpdated);
     await mergeBy<DayInfo>(db.dayInfo as unknown as Table<DayInfo, string>, data.dayInfo, (r) => r.date, () => null);
+    const offStamp = (r: OffProductRow) => (newer(r.overrides?.updatedAt, r.fetchedAt) ? (r.overrides?.updatedAt ?? '') : r.fetchedAt);
+    await mergeBy<OffProductRow>(db.offProducts as Table<OffProductRow, string>, data.offProducts, (r) => r.barcode, (a, b) =>
+      newer(offStamp(a), offStamp(b)) ? a : null,
+    );
     await mergeBy<FoodUsage>(db.foodUsage as Table<FoodUsage, string>, data.foodUsage, (r) => r.ref, (a, b) => {
       const merged: FoodUsage = {
         ref: a.ref,

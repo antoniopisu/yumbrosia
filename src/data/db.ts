@@ -9,6 +9,7 @@ import {
   type GoalPlan,
   type MealSlot,
   type MetaRow,
+  type OffProductRow,
   type Profile,
   type WeightGoal,
 } from './types';
@@ -23,6 +24,7 @@ export class YumbrosiaDB extends Dexie {
   foodUsage!: EntityTable<FoodUsage, 'ref'>;
   diaryEntries!: EntityTable<DiaryEntry, 'id'>;
   dayInfo!: EntityTable<DayInfo, 'date'>;
+  offProducts!: EntityTable<OffProductRow, 'barcode'>;
 
   constructor(name: string = DB_NAME, versions: readonly SchemaVersion[] = SCHEMA_VERSIONS) {
     super(name);

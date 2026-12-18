@@ -130,9 +130,10 @@ interface TextFieldProps {
   autoFocus?: boolean;
   max?: string;
   min?: string;
+  inputMode?: 'text' | 'numeric';
 }
 
-export function TextField({ label, value, onChange, placeholder, required, type = 'text', autoFocus, max, min }: TextFieldProps) {
+export function TextField({ label, value, onChange, placeholder, required, type = 'text', autoFocus, max, min, inputMode }: TextFieldProps) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
@@ -148,6 +149,7 @@ export function TextField({ label, value, onChange, placeholder, required, type 
         placeholder={placeholder}
         max={max}
         min={min}
+        inputMode={inputMode}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- solo dove si apre un modulo apposta
         autoFocus={autoFocus}
         onChange={(e) => onChange(e.target.value)}

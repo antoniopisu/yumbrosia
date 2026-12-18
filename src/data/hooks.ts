@@ -4,9 +4,10 @@ import type { LocalDate } from '../domain/dates';
 import type { Food } from '../domain/foods';
 import { createFoodIndex, type FoodIndex } from '../services/search/foodSearch';
 import { customFoodToFood } from './customFoods';
+import { offRowToFood } from './offProducts';
 import { db } from './db';
 import { entriesForDate } from './diary';
-import type { CustomFood, DiaryEntry, FoodUsage, GoalPlan, MealSlot, Profile, WeightGoal } from './types';
+import { DEFAULT_SETTINGS, type AppSettings, type CustomFood, type DiaryEntry, type FoodUsage, type GoalPlan, type MealSlot, type OffProductRow, type Profile, type WeightGoal } from './types';
 import { loadUsav, type UsavData } from './usav/load';
 
 /** undefined = in caricamento. */
@@ -46,6 +47,18 @@ export function useCustomFoods(): CustomFood[] | undefined {
   return useLiveQuery(async () => (await db.customFoods.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'it')), []);
 }
 
+export function useOffProducts(): OffProductRow[] | undefined {
+  return useLiveQuery(() => db.offProducts.orderBy('fetchedAt').reverse().toArray(), []);
+}
+
+export function useOffProduct(barcode: string | null): OffProductRow | null | undefined {
+  return useLiveQuery(async () => (barcode ? ((await db.offProducts.get(barcode)) ?? null) : null), [barcode]);
+}
+
+export function useSettings(): AppSettings | undefined {
+  return useLiveQuery(async () => ({ ...DEFAULT_SETTINGS, ...((await db.meta.get('settings'))?.value as Partial<AppSettings> | undefined) }), []);
+}
+
 export type UsavState = { status: 'loading' } | { status: 'error'; message: string; retry: () => void } | { status: 'ready'; data: UsavData };
 
 export function useUsav(): UsavState {
@@ -83,18 +96,20 @@ export interface FoodCatalog {
   byRef: Map<string, Food>;
 }
 
-/** Catalogo unificato: banca dati svizzera + alimenti personali (poi prodotti e ricette). */
+/** Catalogo unificato: alimenti personali, prodotti Open Food Facts salvati e banca dati svizzera (poi ricette). */
 export function useFoodCatalog(): FoodCatalog {
   const usav = useUsav();
   const custom = useCustomFoods();
+  const off = useOffProducts();
   const usavFoods = usav.status === 'ready' ? usav.data.foods : null;
   return useMemo(() => {
     const customFoods = (custom ?? []).map(customFoodToFood);
-    const all = [...customFoods, ...(usavFoods ?? [])];
+    const offFoods = (off ?? []).map(offRowToFood);
+    const all = [...customFoods, ...offFoods, ...(usavFoods ?? [])];
     return {
       usav,
       index: usavFoods ? createFoodIndex(all) : null,
       byRef: new Map(all.map((f) => [f.ref, f])),
     };
-  }, [usav, usavFoods, custom]);
+  }, [usav, usavFoods, custom, off]);
 }

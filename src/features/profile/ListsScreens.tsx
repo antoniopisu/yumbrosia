@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, Archive, ArchiveRestore, ExternalLink, Plus } from 
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { db, newId } from '../../data/db';
-import { useCustomFoods, useMealSlots, useUsav } from '../../data/hooks';
+import { useCustomFoods, useMealSlots, useOffProducts, useUsav } from '../../data/hooks';
+import { OFF_ATTRIBUTION, OFF_LICENSE_URL } from '../../services/off/config';
 import type { MealSlot } from '../../data/types';
 import { formatLongDate, parseLocalDate } from '../../domain/dates';
 import { formatNumber } from '../../domain/format';
@@ -131,6 +132,7 @@ export function CustomFoodsScreen() {
 
 export function SourcesScreen() {
   const usav = useUsav();
+  const offProducts = useOffProducts();
   const source = usav.status === 'ready' ? usav.data.source : null;
   return (
     <Screen title="Fonti dei dati" leading={<BackLink href="/profilo" label="Profilo" />}>
@@ -152,8 +154,24 @@ export function SourcesScreen() {
         </a>
       </Section>
       {source ? <p className="px-4 text-footnote text-text-2">Condizioni d’uso: {source.terms}</p> : null}
-      <Section title="Prodotti confezionati" footer="Arriveranno con la ricerca su Open Food Facts, sempre tenuti separati da questi dati.">
-        <Row label="Open Food Facts" value="in arrivo" />
+      <Section
+        title="Prodotti confezionati"
+        footer={
+          <>
+            {OFF_ATTRIBUTION} I singoli dati sono sotto Database Contents License (DbCL), le immagini (non usate da Yumbrosia)
+            sotto CC BY-SA. I prodotti restano separati dalla banca dati svizzera; le correzioni che fai valgono solo su
+            questo dispositivo.
+          </>
+        }
+      >
+        <Row label="Open Food Facts" detail="Banca dati libera e collaborativa" />
+        <Row label="Prodotti salvati" value={offProducts ? formatNumber(offProducts.length) : '…'} />
+        <a href="https://openfoodfacts.org" target="_blank" rel="noreferrer noopener" className="flex min-h-11 items-center gap-2 px-4 py-2.5 text-accent">
+          openfoodfacts.org <ExternalLink className="size-4" aria-hidden="true" />
+        </a>
+        <a href={OFF_LICENSE_URL} target="_blank" rel="noreferrer noopener" className="flex min-h-11 items-center gap-2 px-4 py-2.5 text-accent">
+          Open Database License (ODbL) <ExternalLink className="size-4" aria-hidden="true" />
+        </a>
       </Section>
     </Screen>
   );
