@@ -162,25 +162,50 @@ interface ChoiceProps<T extends string> {
   value: T | null;
   options: readonly { value: T; label: string; description?: string }[];
   onChange: (value: T) => void;
-  /** "segmented" = pulsanti affiancati; "list" = elenco con descrizioni. */
-  variant?: 'segmented' | 'list';
+  /** "segmented" = pulsanti affiancati; "list" = elenco con descrizioni; "chips" = pillole scorrevoli in orizzontale. */
+  variant?: 'segmented' | 'list' | 'chips';
+  /** Nasconde l'etichetta alla vista (resta per VoiceOver). */
+  hideLabel?: boolean;
+  /** Sfondo delle opzioni non scelte: surface-2 dentro le card, surface sullo sfondo della pagina. */
+  tone?: 'surface' | 'surface-2';
 }
 
+const CHOICE_CONTAINER = {
+  segmented: 'flex flex-wrap gap-1.5',
+  list: 'flex flex-col gap-1.5',
+  // Margini negativi: le pillole scorrono fino al bordo dello schermo.
+  chips: '-mx-4 flex gap-1.5 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+} as const;
+
+const CHOICE_OPTION = {
+  segmented: 'flex-1 justify-center rounded-xl text-center',
+  list: 'rounded-xl',
+  chips: 'shrink-0 rounded-full text-subhead font-medium',
+} as const;
+
 /** Scelta singola accessibile (radio nativi). */
-export function Choice<T extends string>({ label, value, options, onChange, variant = 'segmented' }: ChoiceProps<T>) {
+export function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  variant = 'segmented',
+  hideLabel = false,
+  tone = 'surface-2',
+}: ChoiceProps<T>) {
   const name = useId();
   return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-subhead font-medium">{label}</legend>
-      <div className={variant === 'segmented' ? 'flex flex-wrap gap-1.5' : 'flex flex-col gap-1.5'}>
+    <fieldset className="flex min-w-0 flex-col gap-1.5">
+      <legend className={hideLabel ? 'sr-only' : 'mb-1.5 text-subhead font-medium'}>{label}</legend>
+      <div className={CHOICE_CONTAINER[variant]}>
         {options.map((o) => {
           const checked = o.value === value;
           return (
             <label
               key={o.value}
-              className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2 ${
-                variant === 'segmented' ? 'flex-1 justify-center text-center' : ''
-              } ${checked ? 'bg-accent text-accent-text' : 'bg-surface-2 text-text'}`}
+              className={`flex min-h-11 cursor-pointer items-center gap-3 px-3.5 py-2 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
+                CHOICE_OPTION[variant]
+              } ${checked ? 'bg-accent text-accent-text' : tone === 'surface' ? 'bg-surface text-text' : 'bg-surface-2 text-text'}`}
             >
               <input type="radio" name={name} value={o.value} checked={checked} onChange={() => onChange(o.value)} className="sr-only" />
               <span>

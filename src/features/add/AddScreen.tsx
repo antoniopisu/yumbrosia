@@ -10,7 +10,7 @@ import { SOURCE_LABEL, type Food } from '../../domain/foods';
 import { Button } from '../../ui/Button';
 import { FoodIcon } from '../../ui/FoodIcon';
 import { Screen } from '../../ui/Screen';
-import { Select } from '../../ui/fields';
+import { Choice } from '../../ui/fields';
 import { FoodSheet } from '../foods/FoodSheet';
 import { QuickAddSheet } from './QuickAddSheet';
 
@@ -88,13 +88,12 @@ export function AddScreen() {
     return { favorites, recent, frequent };
   }, [usageMap, catalog.byRef]);
 
-  const mealName = meals?.find((m) => m.id === mealId)?.name ?? '';
   const searching = query.trim().length > 0;
 
   return (
     <Screen
       title="Aggiungi"
-      subtitle={`${mealName} · ${relativeDayLabel(date)}`}
+      subtitle={relativeDayLabel(date)}
       leading={
         params.date ? (
           <Link href={date === todayLocal() ? '/diario' : `/diario/${date}`} className="-ml-2 inline-flex min-h-11 items-center gap-0.5 pr-3 text-accent">
@@ -106,16 +105,15 @@ export function AddScreen() {
     >
       <div className="-mt-2 flex flex-col gap-3">
         {meals ? (
-          <label className="flex items-center gap-2 text-subhead">
-            <span className="text-text-2">Pasto</span>
-            <Select tone="surface" className="flex-1" value={mealId} onChange={(e) => setMealOverride(e.target.value)}>
-              {meals.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </Select>
-          </label>
+          <Choice
+            label="Pasto"
+            hideLabel
+            variant="chips"
+            tone="surface"
+            value={mealId}
+            onChange={setMealOverride}
+            options={meals.map((m) => ({ value: m.id, label: m.name }))}
+          />
         ) : null}
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-2" aria-hidden="true" />

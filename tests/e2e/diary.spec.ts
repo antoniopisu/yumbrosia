@@ -20,6 +20,10 @@ test('aggiunta, modifica ed eliminazione con annulla; i dati restano dopo il ria
 
   // Aggiungi 150 g di mela a pranzo
   await page.getByRole('link', { name: 'Aggiungi a Pranzo' }).click();
+  const meal = page.getByRole('group', { name: 'Pasto' });
+  await expect(meal.getByRole('radio', { name: 'Pranzo' })).toBeChecked();
+  // Le pillole dei pasti sono alte almeno 44 px
+  expect((await meal.locator('label', { hasText: 'Cena' }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await page.getByRole('searchbox', { name: 'Cerca un alimento' }).fill('mela cruda');
   await page.getByRole('button', { name: /^Mela, cruda/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Aggiungi al diario' });
@@ -73,10 +77,14 @@ test('alimento personale e aggiunta rapida', async ({ page }) => {
   await page.getByRole('button', { name: 'Salva' }).click();
   await expect(page.getByText('Alimento creato')).toBeVisible();
 
+  // Cambio pasto con le pillole: il pannello eredita la scelta
+  await page.getByRole('group', { name: 'Pasto' }).getByText('Cena').click();
+  await expect(page.getByRole('radio', { name: 'Cena' })).toBeChecked();
   await page.getByRole('searchbox', { name: 'Cerca un alimento' }).fill('barretta prova');
   await page.getByRole('button', { name: /Barretta di prova.*Personale/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Aggiungi al diario' });
   await expect(sheet.getByRole('row', { name: 'Energia 450 kcal' })).toBeVisible(); // 100 g = 2,5 barrette
+  await expect(sheet.getByRole('combobox').last()).toHaveValue('cena');
   await sheet.getByLabel('Unità').selectOption({ index: 1 });
   await expect(sheet.getByRole('row', { name: 'Energia 180 kcal' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Aggiungi', exact: true }).click();
