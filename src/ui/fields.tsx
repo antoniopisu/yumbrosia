@@ -1,0 +1,172 @@
+import { useId, useState, type ReactNode } from 'react';
+import { formatNumber, parseDecimal } from '../domain/format';
+
+const inputClass =
+  'min-h-11 w-full rounded-xl bg-surface-2 px-3 py-2 text-text placeholder:text-text-2 focus:outline-3 focus:outline-accent';
+
+interface NumberFieldProps {
+  label: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+  suffix?: string;
+  placeholder?: string;
+  hint?: ReactNode;
+  /** Numero massimo di decimali mostrati quando il valore arriva da fuori. */
+  decimals?: number;
+  min?: number;
+  max?: number;
+  required?: boolean;
+  autoFocus?: boolean;
+  compact?: boolean;
+}
+
+/**
+ * Campo numerico all'italiana: accetta virgola o punto, tastiera decimale su iPhone.
+ * Un campo vuoto vale null (dato non indicato), mai 0.
+ */
+export function NumberField({
+  label,
+  value,
+  onChange,
+  suffix,
+  placeholder,
+  hint,
+  decimals = 2,
+  min,
+  max,
+  required,
+  autoFocus,
+  compact,
+}: NumberFieldProps) {
+  const id = useId();
+  const toText = (v: number | null) => (v === null ? '' : formatNumber(v, decimals).replace(/\./g, ''));
+  const [text, setText] = useState(() => toText(value));
+  const [lastValue, setLastValue] = useState(value);
+  const parsed = parseDecimal(text);
+
+  // Se il valore cambia da fuori (es. "Ricalcola"), aggiorna il testo (stato derivato, senza effetti).
+  if (value !== lastValue) {
+    setLastValue(value);
+    if (value !== parsed) setText(toText(value));
+  }
+
+  const invalid = text.trim() !== '' && (parsed === null || (min !== undefined && parsed < min) || (max !== undefined && parsed > max));
+
+  return (
+    <div className={compact ? '' : 'flex flex-col gap-1'}>
+      <label htmlFor={id} className={compact ? 'sr-only' : 'text-subhead font-medium'}>
+        {label}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          enterKeyHint="done"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- solo nei pannelli aperti apposta per inserire un valore
+          autoFocus={autoFocus}
+          required={required}
+          aria-invalid={invalid || undefined}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          placeholder={placeholder}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            const next = parseDecimal(e.target.value);
+            onChange(e.target.value.trim() === '' ? null : next);
+          }}
+          className={`${inputClass} tabular ${suffix ? 'pr-14' : ''} ${invalid ? 'outline-2 outline-danger' : ''}`}
+        />
+        {suffix ? (
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-subhead text-text-2" aria-hidden="true">
+            {suffix}
+          </span>
+        ) : null}
+      </div>
+      {hint ? (
+        <p id={`${id}-hint`} className="text-footnote text-text-2">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+interface TextFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  required?: boolean;
+  type?: 'text' | 'date' | 'search';
+  autoFocus?: boolean;
+  max?: string;
+  min?: string;
+}
+
+export function TextField({ label, value, onChange, placeholder, required, type = 'text', autoFocus, max, min }: TextFieldProps) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-subhead font-medium">
+        {label}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        required={required}
+        placeholder={placeholder}
+        max={max}
+        min={min}
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- solo dove si apre un modulo apposta
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+      />
+    </div>
+  );
+}
+
+interface ChoiceProps<T extends string> {
+  label: string;
+  value: T | null;
+  options: readonly { value: T; label: string; description?: string }[];
+  onChange: (value: T) => void;
+  /** "segmented" = pulsanti affiancati; "list" = elenco con descrizioni. */
+  variant?: 'segmented' | 'list';
+}
+
+/** Scelta singola accessibile (radio nativi). */
+export function Choice<T extends string>({ label, value, options, onChange, variant = 'segmented' }: ChoiceProps<T>) {
+  const name = useId();
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 text-subhead font-medium">{label}</legend>
+      <div className={variant === 'segmented' ? 'flex flex-wrap gap-1.5' : 'flex flex-col gap-1.5'}>
+        {options.map((o) => {
+          const checked = o.value === value;
+          return (
+            <label
+              key={o.value}
+              className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2 ${
+                variant === 'segmented' ? 'flex-1 justify-center text-center' : ''
+              } ${checked ? 'bg-accent text-accent-text' : 'bg-surface-2 text-text'}`}
+            >
+              <input type="radio" name={name} value={o.value} checked={checked} onChange={() => onChange(o.value)} className="sr-only" />
+              <span>
+                <span className="block font-medium">{o.label}</span>
+                {o.description ? (
+                  <span className={`block text-footnote ${checked ? 'text-accent-text/85' : 'text-text-2'}`}>{o.description}</span>
+                ) : null}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}

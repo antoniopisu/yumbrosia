@@ -24,6 +24,7 @@ export default defineConfig(
     rules: {
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
   {
@@ -37,6 +38,8 @@ export default defineConfig(
     extends: [jsxA11y.flatConfigs.recommended],
     rules: {
       ...reactHooks.configs.flat['recommended-latest'].rules,
+      // autoFocus solo sui nostri campi, nei pannelli aperti apposta per inserire un valore.
+      'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
     },
   },
   {
@@ -63,6 +66,11 @@ export default defineConfig(
         { object: 'globalThis', property: 'fetch', message: NETWORK_MESSAGE },
       ],
     },
+  },
+  {
+    // Nei test le asserzioni non-null rendono più leggibili le verifiche sui risultati attesi.
+    files: ['**/*.test.{ts,tsx}', 'tests/**'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   {
     files: ['scripts/**', '*.config.ts', 'tests/e2e/**'],

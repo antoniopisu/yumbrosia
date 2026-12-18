@@ -1,6 +1,10 @@
-import { HardDrive, Info, ShieldCheck, Smartphone } from 'lucide-react';
+import { BookText, HardDrive, Info, Scale, ShieldCheck, Smartphone, Target, User, UtensilsCrossed, Utensils } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { formatBytes } from '../../domain/format';
+import { useGoalPlans, useProfile, useWeightGoal } from '../../data/hooks';
+import { formatLongDate, todayLocal } from '../../domain/dates';
+import { DIRECTION_LABEL } from '../../domain/energy';
+import { formatBytes, formatNumber } from '../../domain/format';
+import { targetsForDate } from '../../domain/goals';
 import { isStandalone } from '../../services/install';
 import { getPersistStatus, getStorageUsage, requestPersist, type PersistStatus, type StorageUsage } from '../../services/storage';
 import { Button } from '../../ui/Button';
@@ -69,8 +73,38 @@ function StorageSection() {
 
 export function ProfileScreen() {
   const installed = isStandalone();
+  const profile = useProfile();
+  const plans = useGoalPlans();
+  const weightGoal = useWeightGoal();
+  const targets = plans ? targetsForDate(plans, todayLocal()) : null;
   return (
     <Screen title="Profilo">
+      <Section title="Tu e i tuoi obiettivi">
+        <Row
+          icon={<User className="size-5" />}
+          label="Dati personali"
+          detail={profile ? `${formatNumber(profile.weightKg, 1)} kg · ${formatNumber(profile.heightCm)} cm · ${DIRECTION_LABEL[profile.direction].toLowerCase()}` : undefined}
+          href="/profilo/dati"
+        />
+        <Row
+          icon={<Target className="size-5" />}
+          label="Obiettivi nutrizionali"
+          detail={targets ? `${formatNumber(targets.kcal)} kcal · P ${formatNumber(targets.protein)} · C ${formatNumber(targets.carbs)} · G ${formatNumber(targets.fat)} g` : 'Non impostati'}
+          href="/profilo/obiettivi"
+        />
+        <Row
+          icon={<Scale className="size-5" />}
+          label="Obiettivo di peso"
+          detail={weightGoal ? `${formatNumber(weightGoal.targetWeightKg, 1)} kg entro il ${formatLongDate(weightGoal.targetDate)}` : 'Facoltativo'}
+          href="/profilo/peso"
+        />
+      </Section>
+
+      <Section title="Diario">
+        <Row icon={<Utensils className="size-5" />} label="Pasti" detail="Nomi, ordine, pasti personalizzati" href="/profilo/pasti" />
+        <Row icon={<UtensilsCrossed className="size-5" />} label="Alimenti personali" href="/profilo/alimenti" />
+      </Section>
+
       <Section title="Dispositivo">
         <Row
           icon={<Smartphone className="size-5" />}
@@ -84,6 +118,7 @@ export function ProfileScreen() {
 
       <Section title="Dati">
         <Row icon={<ShieldCheck className="size-5" />} label="Privacy" detail="Dove stanno i tuoi dati" href="/profilo/privacy" />
+        <Row icon={<BookText className="size-5" />} label="Fonti dei dati" detail="Banca dati svizzera dei valori nutritivi" href="/profilo/fonti" />
       </Section>
 
       <Section title="Informazioni">

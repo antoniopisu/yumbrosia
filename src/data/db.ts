@@ -1,10 +1,28 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { DB_NAME, SCHEMA_VERSIONS, type SchemaVersion } from './schema';
-import { DEFAULT_MEAL_SLOTS, type MealSlot, type MetaRow } from './types';
+import {
+  DEFAULT_MEAL_SLOTS,
+  type CustomFood,
+  type DayInfo,
+  type DiaryEntry,
+  type FoodUsage,
+  type GoalPlan,
+  type MealSlot,
+  type MetaRow,
+  type Profile,
+  type WeightGoal,
+} from './types';
 
 export class YumbrosiaDB extends Dexie {
   meta!: EntityTable<MetaRow, 'key'>;
+  profile!: EntityTable<Profile, 'id'>;
+  goalPlans!: EntityTable<GoalPlan, 'id'>;
+  weightGoals!: EntityTable<WeightGoal, 'id'>;
   mealSlots!: EntityTable<MealSlot, 'id'>;
+  customFoods!: EntityTable<CustomFood, 'id'>;
+  foodUsage!: EntityTable<FoodUsage, 'ref'>;
+  diaryEntries!: EntityTable<DiaryEntry, 'id'>;
+  dayInfo!: EntityTable<DayInfo, 'date'>;
 
   constructor(name: string = DB_NAME, versions: readonly SchemaVersion[] = SCHEMA_VERSIONS) {
     super(name);
@@ -20,3 +38,11 @@ export class YumbrosiaDB extends Dexie {
 }
 
 export const db = new YumbrosiaDB();
+
+export function newId(): string {
+  return crypto.randomUUID();
+}
+
+export function nowIso(): string {
+  return new Date().toISOString();
+}

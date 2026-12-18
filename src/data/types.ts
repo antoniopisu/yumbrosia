@@ -1,3 +1,11 @@
+import type { LocalDate } from '../domain/dates';
+import type { ActivityLevel, GoalDirection, Sex } from '../domain/energy';
+import type { Basis, Portion } from '../domain/foods';
+import type { Nutrients } from '../domain/nutrients';
+
+export type { DiaryEntry } from '../domain/diary';
+export type { GoalPlan } from '../domain/goals';
+
 /** Riga chiave/valore della tabella meta. */
 export interface MetaRow {
   key: string;
@@ -28,3 +36,54 @@ export const DEFAULT_MEAL_SLOTS: readonly MealSlot[] = [
   { id: 'cena', name: 'Cena', order: 2, archived: false },
   { id: 'spuntini', name: 'Spuntini', order: 3, archived: false },
 ];
+
+export interface Profile {
+  id: 'me';
+  birthDate: LocalDate;
+  /** Sesso usato solo per la formula del metabolismo basale. */
+  sex: Sex;
+  heightCm: number;
+  /** Peso indicato nel profilo (lo storico dei pesi arriva con la fase 5). */
+  weightKg: number;
+  activity: ActivityLevel;
+  direction: GoalDirection;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WeightGoal {
+  id: string;
+  startDate: LocalDate;
+  startWeightKg: number;
+  targetWeightKg: number;
+  targetDate: LocalDate;
+  createdAt: string;
+}
+
+/** Alimento creato a mano. */
+export interface CustomFood {
+  id: string;
+  name: string;
+  brand?: string;
+  basis: Basis;
+  nutrients: Nutrients;
+  portions: Portion[];
+  /** g/ml, facoltativa: permette di inserire in ml un alimento definito in g (e viceversa). */
+  density: number | null;
+  barcode?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Uso degli alimenti per preferiti, recenti e frequenti. */
+export interface FoodUsage {
+  ref: string;
+  favorite: boolean;
+  count: number;
+  lastUsedAt: string;
+}
+
+export interface DayInfo {
+  date: LocalDate;
+  note?: string;
+}

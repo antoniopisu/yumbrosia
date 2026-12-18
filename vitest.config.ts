@@ -18,7 +18,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'tests/unit/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'tests/unit/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     // Fuso con ora legale: i test sulle date devono passare anche nei giorni di cambio dell'ora.
     env: { TZ: 'Europe/Rome' },
     // Il CSS va letto davvero (test di contrasto sui token): di default Vitest lo svuota.

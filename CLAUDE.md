@@ -16,6 +16,7 @@ Nessun backend: tutti i dati personali stanno in IndexedDB sul dispositivo.
 | `npm run e2e` | Playwright su WebKit con profilo iPhone 15 (richiede la build) |
 | `npm run check` | tutto quanto sopra, in ordine |
 | `npm run icons` | rigenera le icone PNG in `public/icons/` |
+| `npm run import:usav` | scarica (se manca) l'Excel svizzero, verifica l'impronta, converte in `src/data/usav/usav-data.json` (`-- --check` per solo validare) |
 
 Fine fase = `npm run check` verde + prova nel browser + commit.
 CI: `.github/workflows/ci.yml` esegue gli stessi controlli e pubblica su Pages da `main`.
@@ -25,12 +26,12 @@ CI: `.github/workflows/ci.yml` esegue gli stessi controlli e pubblica su Pages d
 ```
 src/app/        shell: router (hash), barra inferiore, avviso aggiornamento, guida installazione
 src/features/   schermate (today, diary, add, progress, profile, install, …)
-src/domain/     funzioni PURE: date locali, formattazione, calcoli nutrizionali (nessun I/O)
-src/data/       Dexie: schema versionato, migrazioni, accesso ai dati
-src/services/   PWA, archiviazione, install; poi Open Food Facts, scanner, backup
+src/domain/     funzioni PURE: date, formati, nutrienti, quantità/unità, energia (Mifflin), obiettivi, diario (nessun I/O)
+src/data/       Dexie: schema versionato, migrazioni, repository, hook (useLiveQuery); usav/ = banca dati svizzera
+src/services/   PWA, archiviazione, install, ricerca (MiniSearch); poi Open Food Facts, scanner, backup
 src/ui/         componenti propri (nessuna libreria UI)
 tests/          setup, stub, unit trasversali, e2e Playwright
-scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24)
+scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); usav/convert.ts conversione pura e testata
 ```
 
 ## Convenzioni (non negoziabili)
@@ -57,6 +58,14 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24)
   `tests/unit/contrast.test.ts` sui token di `src/styles/index.css`, `prefers-reduced-motion` rispettato.
   Icone: Lucide (ISC), incluse nel bundle. Nessuna immagine dei prodotti: solo icone per categoria.
 - **Lingua**: interfaccia, commenti e messaggi di commit in italiano.
+- **Import con estensione `.ts`**: solo nei file condivisi con gli script Node (`src/domain/nutrients.ts`,
+  `src/data/usav/schema.ts`), perché Node esegue il TypeScript senza bundler.
+- **Valori nutrizionali**: `number | null`; tracce e `<x` valgono 0 con qualificatore (`tr`, `<0.6`) mostrato all'utente.
+  I totali con dati mancanti si mostrano come "≥ X". Le voci del diario contengono una copia (`FoodSnapshot`)
+  dell'alimento: modificare o eliminare l'alimento non cambia lo storico.
+- **Unità**: g ↔ ml solo con densità nota (126 alimenti svizzeri la hanno); porzioni sempre in unità di base.
+- **Obiettivi**: `goalPlans` con `startDate`; un piano nello stesso giorno sostituisce il precedente; l'obiettivo di un
+  giorno è l'ultimo piano con data ≤ giorno, più l'eventuale valore del giorno della settimana (0 = lunedì).
 
 ## Decisioni prese (18/12/2026)
 
@@ -74,6 +83,18 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24)
 - Totali con valori mancanti: "almeno X" con segnalazione. Tracce e `<x` contano 0 ma restano indicati.
 - `npm audit`: 4 vulnerabilità moderate in `glob`/`minimatch` via `workbox-build`, solo in fase di build
   (non finiscono nell'app). Ricontrollare a ogni aggiornamento di vite-plugin-pwa.
+
+## Fonti verificate per i calcoli (18/12/2026)
+
+- Mifflin-St Jeor (PubMed 2305711): uomini 10·kg + 6,25·cm − 5·anni + 5; donne … − 161. Ricavata su 19–78 anni.
+- EFSA DRV Finder (dati ufficiali `data.json`), adulti: grassi 20–35 %E, carboidrati 45–60 %E, proteine PRI 0,83 g/kg,
+  fibre AI 25 g, acqua totale AI 2,0 L (donne) / 2,5 L (uomini) compresa quella degli alimenti.
+- Reg. (UE) 1169/2011 all. XIV: carboidrati 4, proteine 4, grassi 9, fibre 2, alcol 7, polioli 2,4 kcal/g.
+- Scelte dell'app (dichiarate come stime): fattori di attività 1,2–1,9; calo proposto 0,5% del peso/settimana
+  (mai oltre 1%), aumento 0,25%; 7.700 kcal/kg; mai sotto il metabolismo basale in automatico; ripartizione
+  proposta grassi 30%, carboidrati 50%, proteine il resto ma ≥ 0,83 g/kg.
+- Excel USAV v7.1, foglio "Alimenti generici": 1.216 alimenti, tutti "per 100 g di parte edibile", colonna Densità
+  (126 valori), valori `nd` (mancante), `tr.` (tracce), `<x`. Sinonimi separati da `;`. Impronta in `data/usav-source.json`.
 
 ## Fatti verificati per le fasi successive (18/12/2026)
 
@@ -97,12 +118,16 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24)
 ## Fasi
 
 1. ✅ Base, PWA, database, CI/deploy, guida installazione
-2. Importazione alimenti, ricerca, profilo, obiettivi, diario
+2. ✅ Importazione alimenti, ricerca, profilo, obiettivi, diario
 3. Backup e ripristino
 4. Open Food Facts e codice a barre
 5. Ricette, pasti salvati, peso, acqua, attività
 6. Grafici, riepiloghi, stima adattiva
 7. Accessibilità, prestazioni, rifiniture, README
+
+## Da fare in fase 7 (prestazioni)
+
+- Il bundle principale è ~545 KB (167 KB gzip): caricare in modo pigro Zod, MiniSearch e il caricatore USAV.
 
 ## Verificabile solo su iPhone reale
 

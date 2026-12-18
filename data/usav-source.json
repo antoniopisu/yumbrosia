@@ -1,0 +1,11 @@
+{
+  "name": "Banca dati svizzera dei valori nutritivi",
+  "publisher": "Ufficio federale della sicurezza alimentare e di veterinaria USAV",
+  "version": "7.1",
+  "releaseDate": "2026-07-01",
+  "url": "https://naehrwertdaten.ch/it/downloads/",
+  "downloadUrl": "https://naehrwertdaten.ch/wp-content/uploads/2026/07/Banca_dati_svizzera_dei_valori_nutritivi.xlsx",
+  "sha256": "7427ce03b3d20a0e676935c5bc6c06152b5e1f204e845afbe45d311abddeae23",
+  "sheet": "Alimenti generici",
+  "terms": "Download gratuito; i dati possono essere utilizzati anche per scopi commerciali (p. es. applicazioni diario alimentare) e scientifici, con l'indicazione della fonte (naehrwertdaten.ch/it/downloads/, verificato il 18/12/2026)."
+}
