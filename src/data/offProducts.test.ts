@@ -53,7 +53,7 @@ describe('prodotti Open Food Facts sul dispositivo', () => {
   });
 
   it('con Open Food Facts disattivato non parte nessuna richiesta', async () => {
-    await setMeta('settings', { offEnabled: false });
+    await setMeta('settings', { offEnabled: false, activityInBudget: false });
     const client = fakeClient(sample);
     expect((await lookupBarcode('4006381333931', client)).kind).toBe('disabled');
     expect(client.fetchProduct).not.toHaveBeenCalled();

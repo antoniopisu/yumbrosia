@@ -2,12 +2,30 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import type { LocalDate } from '../domain/dates';
 import type { Food } from '../domain/foods';
+import { recipeToFood } from '../domain/recipes';
 import { createFoodIndex, type FoodIndex } from '../services/search/foodSearch';
 import { customFoodToFood } from './customFoods';
 import { offRowToFood } from './offProducts';
 import { db } from './db';
 import { entriesForDate } from './diary';
-import { DEFAULT_SETTINGS, type AppSettings, type CustomFood, type DiaryEntry, type FoodUsage, type GoalPlan, type MealSlot, type OffProductRow, type Profile, type WeightGoal } from './types';
+import {
+  DEFAULT_SETTINGS,
+  type Activity,
+  type AppSettings,
+  type CustomFood,
+  type DiaryEntry,
+  type FoodUsage,
+  type GoalPlan,
+  type MealSlot,
+  type Measurement,
+  type OffProductRow,
+  type Profile,
+  type Recipe,
+  type SavedMeal,
+  type WaterEntry,
+  type WeightEntry,
+  type WeightGoal,
+} from './types';
 import { loadUsav, type UsavData } from './usav/load';
 
 /** undefined = in caricamento. */
@@ -59,6 +77,38 @@ export function useSettings(): AppSettings | undefined {
   return useLiveQuery(async () => ({ ...DEFAULT_SETTINGS, ...((await db.meta.get('settings'))?.value as Partial<AppSettings> | undefined) }), []);
 }
 
+export function useRecipes(): Recipe[] | undefined {
+  return useLiveQuery(async () => (await db.recipes.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'it')), []);
+}
+
+export function useSavedMeals(): SavedMeal[] | undefined {
+  return useLiveQuery(async () => (await db.savedMeals.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'it')), []);
+}
+
+export function useWeights(): WeightEntry[] | undefined {
+  return useLiveQuery(() => db.weights.orderBy('date').toArray(), []);
+}
+
+export function useMeasurements(): Measurement[] | undefined {
+  return useLiveQuery(() => db.measurements.orderBy('date').toArray(), []);
+}
+
+export function useWater(date: LocalDate): WaterEntry[] | undefined {
+  return useLiveQuery(() => db.water.where('date').equals(date).toArray(), [date]);
+}
+
+export function useActivities(date?: LocalDate): Activity[] | undefined {
+  return useLiveQuery(
+    async () => (date ? db.activities.where('date').equals(date).toArray() : (await db.activities.orderBy('date').reverse().limit(30).toArray())),
+    [date],
+  );
+}
+
+export function useRecentWater(days: LocalDate[]): WaterEntry[] | undefined {
+  const key = days.join(',');
+  return useLiveQuery(() => db.water.where('date').anyOf(days).toArray(), [key]);
+}
+
 export type UsavState = { status: 'loading' } | { status: 'error'; message: string; retry: () => void } | { status: 'ready'; data: UsavData };
 
 export function useUsav(): UsavState {
@@ -101,15 +151,17 @@ export function useFoodCatalog(): FoodCatalog {
   const usav = useUsav();
   const custom = useCustomFoods();
   const off = useOffProducts();
+  const recipes = useRecipes();
   const usavFoods = usav.status === 'ready' ? usav.data.foods : null;
   return useMemo(() => {
     const customFoods = (custom ?? []).map(customFoodToFood);
     const offFoods = (off ?? []).map(offRowToFood);
-    const all = [...customFoods, ...offFoods, ...(usavFoods ?? [])];
+    const recipeFoods = (recipes ?? []).filter((r) => r.ingredients.length > 0).map(recipeToFood);
+    const all = [...recipeFoods, ...customFoods, ...offFoods, ...(usavFoods ?? [])];
     return {
       usav,
       index: usavFoods ? createFoodIndex(all) : null,
       byRef: new Map(all.map((f) => [f.ref, f])),
     };
-  }, [usav, usavFoods, custom, off]);
+  }, [usav, usavFoods, custom, off, recipes]);
 }

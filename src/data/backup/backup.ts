@@ -15,6 +15,12 @@ import {
   type GoalPlan,
   type MealSlot,
   type OffProductRow,
+  type Activity,
+  type Measurement,
+  type Recipe,
+  type SavedMeal,
+  type WaterEntry,
+  type WeightEntry,
   type Profile,
   type WeightGoal,
 } from '../types';
@@ -33,7 +39,23 @@ import {
 
 /** Tabelle Dexie coinvolte nel backup (stesso nome delle chiavi di BackupData). */
 function tables() {
-  return [db.profile, db.goalPlans, db.weightGoals, db.mealSlots, db.customFoods, db.foodUsage, db.diaryEntries, db.dayInfo, db.offProducts];
+  return [
+    db.profile,
+    db.goalPlans,
+    db.weightGoals,
+    db.mealSlots,
+    db.customFoods,
+    db.foodUsage,
+    db.diaryEntries,
+    db.dayInfo,
+    db.offProducts,
+    db.recipes,
+    db.savedMeals,
+    db.weights,
+    db.measurements,
+    db.water,
+    db.activities,
+  ];
 }
 
 export async function createBackup(): Promise<Backup> {
@@ -48,6 +70,12 @@ export async function createBackup(): Promise<Backup> {
       diaryEntries: await db.diaryEntries.toArray(),
       dayInfo: await db.dayInfo.toArray(),
       offProducts: await db.offProducts.toArray(),
+      recipes: await db.recipes.toArray(),
+      savedMeals: await db.savedMeals.toArray(),
+      weights: await db.weights.toArray(),
+      measurements: await db.measurements.toArray(),
+      water: await db.water.toArray(),
+      activities: await db.activities.toArray(),
     };
     return {
       app: 'yumbrosia',
@@ -173,6 +201,12 @@ export async function applyBackup(data: BackupData, mode: ImportMode): Promise<I
       await db.diaryEntries.bulkAdd(data.diaryEntries as DiaryEntry[]);
       await db.dayInfo.bulkAdd(data.dayInfo as DayInfo[]);
       await db.offProducts.bulkAdd(data.offProducts as OffProductRow[]);
+      await db.recipes.bulkAdd(data.recipes as Recipe[]);
+      await db.savedMeals.bulkAdd(data.savedMeals as SavedMeal[]);
+      await db.weights.bulkAdd(data.weights as WeightEntry[]);
+      await db.measurements.bulkAdd(data.measurements as Measurement[]);
+      await db.water.bulkAdd(data.water as WaterEntry[]);
+      await db.activities.bulkAdd(data.activities as Activity[]);
       result.added = BACKUP_TABLES.reduce((n, t) => n + data[t].length, 0);
       return;
     }
@@ -215,6 +249,12 @@ export async function applyBackup(data: BackupData, mode: ImportMode): Promise<I
     await mergeBy<OffProductRow>(db.offProducts as Table<OffProductRow, string>, data.offProducts, (r) => r.barcode, (a, b) =>
       newer(offStamp(a), offStamp(b)) ? a : null,
     );
+    await mergeBy<Recipe>(db.recipes as Table<Recipe, string>, data.recipes, (r) => r.id, byUpdated);
+    await mergeBy<SavedMeal>(db.savedMeals as Table<SavedMeal, string>, data.savedMeals, (r) => r.id, byUpdated);
+    await mergeBy<WeightEntry>(db.weights as Table<WeightEntry, string>, data.weights, (r) => r.id, byUpdated);
+    await mergeBy<Measurement>(db.measurements as Table<Measurement, string>, data.measurements, (r) => r.id, byUpdated);
+    await mergeBy<WaterEntry>(db.water as Table<WaterEntry, string>, data.water, (r) => r.id, () => null);
+    await mergeBy<Activity>(db.activities as Table<Activity, string>, data.activities, (r) => r.id, byUpdated);
     await mergeBy<FoodUsage>(db.foodUsage as Table<FoodUsage, string>, data.foodUsage, (r) => r.ref, (a, b) => {
       const merged: FoodUsage = {
         ref: a.ref,

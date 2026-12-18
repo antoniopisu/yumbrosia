@@ -5,6 +5,8 @@ import { useProfile } from '../data/hooks';
 import { AddScreen } from '../features/add/AddScreen';
 import { BackupScreen } from '../features/backup/BackupScreen';
 import { DiaryScreen } from '../features/diary/DiaryScreen';
+import { RecipeEditor, RecipesScreen } from '../features/recipes/RecipeEditor';
+import { SavedMealsScreen } from '../features/savedMeals/SavedMeals';
 import { CustomFoodEditor } from '../features/foods/CustomFoodEditor';
 import { InstallGuide, InstallGuideContent } from '../features/install/InstallGuide';
 import { Onboarding } from '../features/onboarding/Onboarding';
@@ -43,6 +45,8 @@ function Routes() {
       <Route path="/alimenti/nuovo/codice/:barcode" component={CustomFoodEditor} />
       <Route path="/alimenti/nuovo/:name" component={CustomFoodEditor} />
       <Route path="/alimenti/:id" component={CustomFoodEditor} />
+      <Route path="/ricette/nuova" component={RecipeEditor} />
+      <Route path="/ricette/:id" component={RecipeEditor} />
       <Route path="/progressi" component={ProgressScreen} />
       <Route path="/profilo" component={ProfileScreen} />
       <Route path="/profilo/dati" component={ProfileDataScreen} />
@@ -52,6 +56,8 @@ function Routes() {
       <Route path="/profilo/alimenti" component={CustomFoodsScreen} />
       <Route path="/profilo/fonti" component={SourcesScreen} />
       <Route path="/profilo/backup" component={BackupScreen} />
+      <Route path="/profilo/ricette" component={RecipesScreen} />
+      <Route path="/profilo/pasti-salvati" component={SavedMealsScreen} />
       <Route path="/profilo/privacy" component={PrivacyScreen} />
       <Route path="/profilo/installazione" component={InstallInfoScreen} />
       <Route>

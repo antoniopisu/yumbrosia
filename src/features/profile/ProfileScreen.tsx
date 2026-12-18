@@ -1,6 +1,7 @@
-import { BookText, DatabaseBackup, HardDrive, Info, Scale, ShieldCheck, Smartphone, Target, User, UtensilsCrossed, Utensils } from 'lucide-react';
+import { Bookmark, BookText, ChefHat, DatabaseBackup, Dumbbell, HardDrive, Info, Scale, ShieldCheck, Smartphone, Target, User, UtensilsCrossed, Utensils } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useGoalPlans, useProfile, useWeightGoal } from '../../data/hooks';
+import { useGoalPlans, useProfile, useSettings, useWeightGoal } from '../../data/hooks';
+import { setMeta } from '../../data/meta';
 import { formatLongDate, todayLocal } from '../../domain/dates';
 import { DIRECTION_LABEL } from '../../domain/energy';
 import { formatBytes, formatNumber } from '../../domain/format';
@@ -71,6 +72,26 @@ function StorageSection() {
   );
 }
 
+function ActivityBudgetToggle() {
+  const settings = useSettings();
+  if (!settings) return null;
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2.5">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-on-soft" aria-hidden="true">
+        <Dumbbell className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">Somma le calorie dell’attività all’obiettivo</span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={settings.activityInBudget}
+        onChange={(e) => void setMeta('settings', { ...settings, activityInBudget: e.target.checked })}
+        className="h-8 w-13 shrink-0 cursor-pointer appearance-none rounded-full bg-separator transition-colors before:block before:size-7 before:translate-x-0.5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-accent checked:before:translate-x-5.5"
+      />
+    </label>
+  );
+}
+
 export function ProfileScreen() {
   const installed = isStandalone();
   const profile = useProfile();
@@ -103,6 +124,12 @@ export function ProfileScreen() {
       <Section title="Diario">
         <Row icon={<Utensils className="size-5" />} label="Pasti" detail="Nomi, ordine, pasti personalizzati" href="/profilo/pasti" />
         <Row icon={<UtensilsCrossed className="size-5" />} label="Alimenti personali" href="/profilo/alimenti" />
+        <Row icon={<ChefHat className="size-5" />} label="Ricette" href="/profilo/ricette" />
+        <Row icon={<Bookmark className="size-5" />} label="Pasti salvati" href="/profilo/pasti-salvati" />
+      </Section>
+
+      <Section title="Preferenze" footer="Se attivo, le calorie delle attività che registri si aggiungono all’obiettivo del giorno. Se lo segui per perdere peso, molti preferiscono lasciarlo spento.">
+        <ActivityBudgetToggle />
       </Section>
 
       <Section title="Dispositivo">

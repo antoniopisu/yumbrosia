@@ -1,4 +1,6 @@
-import { Barcode, ChevronLeft, Flame, PencilLine, ScanBarcode, Search, Star } from 'lucide-react';
+import { Barcode, ChefHat, ChevronLeft, Flame, PencilLine, ScanBarcode, Search, Star } from 'lucide-react';
+import type { SavedMeal } from '../../data/types';
+import { SavedMealSheet, SavedMealsList } from '../savedMeals/SavedMeals';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { useFoodCatalog, useFoodUsage, useMealSlots, useSettings } from '../../data/hooks';
@@ -68,6 +70,7 @@ export function AddScreen() {
   const [selected, setSelected] = useState<Food | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [barcodeFlow, setBarcodeFlow] = useState<{ code?: string } | null>(null);
+  const [savedMeal, setSavedMeal] = useState<SavedMeal | null>(null);
   const [offTrigger, setOffTrigger] = useState(0);
   const settings = useSettings();
   const [mealOverride, setMealOverride] = useState<string | null>(null);
@@ -147,7 +150,7 @@ export function AddScreen() {
       </div>
 
       {!searching ? (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => setQuickOpen(true)} className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl bg-surface p-2 text-subhead active:bg-surface-2">
             <Flame className="size-6 text-accent" aria-hidden="true" />
             Aggiunta rapida
@@ -164,6 +167,10 @@ export function AddScreen() {
             <ScanBarcode className="size-6 text-accent" aria-hidden="true" />
             Codice a barre
           </button>
+          <Link href="/ricette/nuova" className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl bg-surface p-2 text-center text-subhead active:bg-surface-2">
+            <ChefHat className="size-6 text-accent" aria-hidden="true" />
+            Nuova ricetta
+          </Link>
         </div>
       ) : null}
 
@@ -220,6 +227,7 @@ export function AddScreen() {
 
       {!searching ? (
         <>
+          <SavedMealsList onSelect={setSavedMeal} />
           <FoodList title="Preferiti" foods={personal.favorites} usage={usageMap} onSelect={setSelected} />
           <FoodList title="Recenti" foods={personal.recent} usage={usageMap} onSelect={setSelected} />
           <FoodList title="Frequenti" foods={personal.frequent} usage={usageMap} onSelect={setSelected} />
@@ -239,6 +247,7 @@ export function AddScreen() {
 
       {selected ? <FoodSheet mode={{ kind: 'add', food: selected, date, mealId }} onClose={() => setSelected(null)} /> : null}
       {quickOpen ? <QuickAddSheet mode={{ kind: 'add', date, mealId }} onClose={() => setQuickOpen(false)} /> : null}
+      {savedMeal ? <SavedMealSheet meal={savedMeal} date={date} mealId={mealId} onClose={() => setSavedMeal(null)} /> : null}
       {barcodeFlow ? (
         <BarcodeFlow
           initialCode={barcodeFlow.code}

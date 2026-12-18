@@ -1,6 +1,8 @@
-import { Droplet, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Link } from 'wouter';
-import { useEntries, useGoalPlans, useMealSlots } from '../../data/hooks';
+import { useActivities, useEntries, useGoalPlans, useMealSlots, useSettings } from '../../data/hooks';
+import { kcalBudget } from '../../domain/progress';
+import { WaterCard } from '../progress/Trackers';
 import { formatLongDate, todayLocal } from '../../domain/dates';
 import { dayBudget, totalsOf, type Remaining } from '../../domain/diary';
 import { formatNumber } from '../../domain/format';
@@ -44,7 +46,12 @@ export function TodayScreen() {
   const meals = useMealSlots();
   const targets = plans ? targetsForDate(plans, today) : null;
   const totals = entries ? totalsOf(entries) : null;
-  const budget = targets && totals ? dayBudget(targets, totals) : null;
+  const activities = useActivities(today);
+  const settings = useSettings();
+  const activityKcal = (activities ?? []).reduce((t, a) => t + a.kcal, 0);
+  const includeActivity = settings?.activityInBudget ?? false;
+  const dayTargets = targets ? { ...targets, kcal: kcalBudget(targets.kcal, activityKcal, includeActivity) } : null;
+  const budget = dayTargets && totals ? dayBudget(dayTargets, totals) : null;
 
   const remaining = budget?.kcal.remaining ?? null;
   const over = remaining !== null && remaining < 0;
@@ -72,6 +79,7 @@ export function TodayScreen() {
         {budget && totals ? (
           <p className="mt-3 text-subhead text-text-2 tabular">
             {totalText('kcal', totals.kcal)} mangiate · obiettivo {formatNumber(budget.kcal.target)} kcal
+            {includeActivity && activityKcal > 0 ? ` (con ${formatNumber(activityKcal)} di attività)` : ''}
           </p>
         ) : (
           <p className="mt-4 max-w-xs text-center text-subhead text-text-2">
@@ -120,19 +128,7 @@ export function TodayScreen() {
         </ul>
       </section>
 
-      <section aria-labelledby="water-title" className="flex items-center gap-3 rounded-2xl bg-surface p-4">
-        <span className="flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent-on-soft" aria-hidden="true">
-          <Droplet className="size-5" />
-        </span>
-        <div>
-          <h2 id="water-title" className="font-semibold">
-            Acqua
-          </h2>
-          <p className="text-subhead text-text-2">
-            {targets?.waterMl ? `Obiettivo ${formatNumber(targets.waterMl / 1000, 1)} L. ` : ''}La registrazione arriva con un prossimo aggiornamento.
-          </p>
-        </div>
-      </section>
+      <WaterCard date={today} targetMl={targets?.waterMl ?? null} />
     </Screen>
   );
 }

@@ -159,6 +159,56 @@ export const offProductSchema = z.object({
   overrides: z.object({ nutrients, updatedAt: instant }).optional(),
 });
 
+const cookState = z.enum(['crudo', 'cotto', 'altro']);
+
+export const recipeSchema = z.object({
+  id,
+  name: z.string().min(1),
+  ingredients: z.array(z.object({ id, food: foodSnapshot, quantity, state: cookState })),
+  servings: z.number().positive(),
+  cookedWeightG: z.number().positive().nullable(),
+  note: z.string().optional(),
+  createdAt: instant,
+  updatedAt: instant,
+});
+
+export const savedMealSchema = z.object({
+  id,
+  name: z.string().min(1),
+  items: z.array(
+    z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('food'), food: foodSnapshot, quantity }),
+      z.object({ kind: z.literal('quick'), label: z.string(), nutrients }),
+    ]),
+  ),
+  createdAt: instant,
+  updatedAt: instant,
+});
+
+export const weightSchema = z.object({ id, date: localDate, kg: z.number().positive(), createdAt: instant, updatedAt: instant });
+
+export const measurementSchema = z.object({
+  id,
+  date: localDate,
+  kind: z.enum(['vita', 'fianchi', 'petto', 'collo', 'braccio', 'coscia']),
+  cm: z.number().positive(),
+  createdAt: instant,
+  updatedAt: instant,
+});
+
+export const waterSchema = z.object({ id, date: localDate, ml: z.number().positive(), createdAt: instant });
+
+export const activitySchema = z.object({
+  id,
+  date: localDate,
+  name: z.string().min(1),
+  minutes: z.number().nonnegative().nullable(),
+  kcal: z.number().nonnegative(),
+  note: z.string().optional(),
+  createdAt: instant,
+  updatedAt: instant,
+});
+
 /** Le chiavi primarie devono essere uniche, tabella per tabella. */
 function unique<T>(key: (row: T) => string, label: string) {
   return (rows: T[], ctx: z.RefinementCtx) => {
@@ -182,6 +232,13 @@ export const backupDataSchema = z.object({
   dayInfo: z.array(dayInfoSchema).default([]).superRefine(unique((r) => r.date, 'Note dei giorni')),
   /** Aggiunta nella versione 0.4 dell'app: i backup precedenti non la hanno (default []). */
   offProducts: z.array(offProductSchema).default([]).superRefine(unique((r) => r.barcode, 'Prodotti Open Food Facts')),
+  /** Aggiunte nella versione 0.5 dell'app (default [] per i backup precedenti). */
+  recipes: z.array(recipeSchema).default([]).superRefine(unique((r) => r.id, 'Ricette')),
+  savedMeals: z.array(savedMealSchema).default([]).superRefine(unique((r) => r.id, 'Pasti salvati')),
+  weights: z.array(weightSchema).default([]).superRefine(unique((r) => r.id, 'Pesate')),
+  measurements: z.array(measurementSchema).default([]).superRefine(unique((r) => r.id, 'Misure')),
+  water: z.array(waterSchema).default([]).superRefine(unique((r) => r.id, 'Acqua')),
+  activities: z.array(activitySchema).default([]).superRefine(unique((r) => r.id, 'Attività')),
 });
 
 export type BackupData = z.infer<typeof backupDataSchema>;

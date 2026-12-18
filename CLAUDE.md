@@ -83,6 +83,14 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
   Cifratura: PBKDF2-HMAC-SHA256 600.000 iterazioni + AES-GCM 256, sale 16 byte e IV 12 byte nuovi a ogni export.
   Esportazione in due tocchi (Prepara → Salva) perché `navigator.share` richiede un tocco recente.
   `meta` non va nel backup: contiene solo stato del dispositivo (installazione, persist, ultimo backup).
+- **Ricette** (`src/domain/recipes.ts`): ingredienti con copia dei valori e stato crudo/cotto (il nome della banca
+  dati lo suggerisce: "secco" conta come crudo, "bollito/al vapore/…" come cotto). Con il peso da cotto la ricetta
+  diventa un alimento per 100 g con porzione in grammi; senza, un alimento per porzione. Un nutriente mancante in un
+  ingrediente resta mancante nella ricetta.
+- **Progressi**: una pesata al giorno (id = data), misure con id `tipo:data`, acqua e attività come voci libere.
+  Media mobile a 7 giorni di calendario sui soli giorni con dato. Le kcal dell'attività entrano nell'obiettivo solo
+  con `settings.activityInBudget` (spento di default); le kcal le inserisce l'utente, nessuna stima.
+- **Tempi**: `nowIso()` è strettamente crescente nella sessione (ordinamenti e "togli l'ultima" senza ambiguità).
 - **Cancellazione totale**: elimina solo il database `yumbrosia` (non le cache dell'app né altri database).
 - **Obiettivi**: `goalPlans` con `startDate`; un piano nello stesso giorno sostituisce il precedente; l'obiettivo di un
   giorno è l'ultimo piano con data ≤ giorno, più l'eventuale valore del giorno della settimana (0 = lunedì).
@@ -150,7 +158,7 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 2. ✅ Importazione alimenti, ricerca, profilo, obiettivi, diario
 3. ✅ Backup e ripristino
 4. ✅ Open Food Facts e codice a barre
-5. Ricette, pasti salvati, peso, acqua, attività
+5. ✅ Ricette, pasti salvati, peso, acqua, attività
 6. Grafici, riepiloghi, stima adattiva
 7. Accessibilità, prestazioni, rifiniture, README
 

@@ -1,4 +1,6 @@
-import { ChevronLeft, ChevronRight, Copy, Plus, StickyNote } from 'lucide-react';
+import { BookmarkPlus, ChevronLeft, ChevronRight, Copy, Plus, StickyNote } from 'lucide-react';
+import { ActivitySection } from '../progress/Trackers';
+import { SaveMealSheet } from '../savedMeals/SavedMeals';
 import { useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { copyEntries, deleteEntry, setDayNote } from '../../data/diary';
@@ -128,6 +130,7 @@ export function DiaryScreen() {
   const entries = useEntries(date);
   const [open, setOpen] = useState<DiaryEntry | null>(null);
   const [copyTarget, setCopyTarget] = useState<CopyTarget | null>(null);
+  const [saveTarget, setSaveTarget] = useState<{ entries: DiaryEntry[]; name: string } | null>(null);
 
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
@@ -185,6 +188,16 @@ export function DiaryScreen() {
                   {items.length > 0 ? (
                     <button
                       type="button"
+                      onClick={() => setSaveTarget({ entries: items, name: meal.name })}
+                      className="flex size-11 items-center justify-center rounded-full text-text-2 active:bg-surface-2"
+                      aria-label={`Salva ${meal.name} come pasto`}
+                    >
+                      <BookmarkPlus className="size-5" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  {items.length > 0 ? (
+                    <button
+                      type="button"
                       onClick={() => setCopyTarget({ entries: items, label: meal.name.toLowerCase(), keepMeal: false })}
                       className="flex size-11 items-center justify-center rounded-full text-text-2 active:bg-surface-2"
                       aria-label={`Copia ${meal.name}`}
@@ -226,10 +239,13 @@ export function DiaryScreen() {
         </Button>
       ) : null}
 
+      <ActivitySection date={date} />
+
       <DayNote key={date} date={date} />
 
       {open && isFoodEntry(open) ? <FoodSheet mode={{ kind: 'edit', entry: open }} onClose={() => setOpen(null)} /> : null}
       {open?.kind === 'quick' ? <QuickAddSheet mode={{ kind: 'edit', entry: open }} onClose={() => setOpen(null)} /> : null}
+      {saveTarget ? <SaveMealSheet entries={saveTarget.entries} defaultName={saveTarget.name} onClose={() => setSaveTarget(null)} /> : null}
       {copyTarget && meals ? <CopySheet target={copyTarget} meals={meals} fromDate={date} onClose={() => setCopyTarget(null)} /> : null}
     </Screen>
   );

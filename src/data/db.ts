@@ -10,6 +10,12 @@ import {
   type MealSlot,
   type MetaRow,
   type OffProductRow,
+  type Activity,
+  type Measurement,
+  type Recipe,
+  type SavedMeal,
+  type WaterEntry,
+  type WeightEntry,
   type Profile,
   type WeightGoal,
 } from './types';
@@ -25,6 +31,12 @@ export class YumbrosiaDB extends Dexie {
   diaryEntries!: EntityTable<DiaryEntry, 'id'>;
   dayInfo!: EntityTable<DayInfo, 'date'>;
   offProducts!: EntityTable<OffProductRow, 'barcode'>;
+  recipes!: EntityTable<Recipe, 'id'>;
+  savedMeals!: EntityTable<SavedMeal, 'id'>;
+  weights!: EntityTable<WeightEntry, 'id'>;
+  measurements!: EntityTable<Measurement, 'id'>;
+  water!: EntityTable<WaterEntry, 'id'>;
+  activities!: EntityTable<Activity, 'id'>;
 
   constructor(name: string = DB_NAME, versions: readonly SchemaVersion[] = SCHEMA_VERSIONS) {
     super(name);
@@ -45,6 +57,13 @@ export function newId(): string {
   return crypto.randomUUID();
 }
 
+let lastTimestamp = 0;
+
+/**
+ * Istante attuale in ISO 8601, strettamente crescente nella sessione: due salvataggi nello stesso
+ * millisecondo restano ordinati (serve per "togli l'ultima", ordinamenti e unione dei backup).
+ */
 export function nowIso(): string {
-  return new Date().toISOString();
+  lastTimestamp = Math.max(Date.now(), lastTimestamp + 1);
+  return new Date(lastTimestamp).toISOString();
 }

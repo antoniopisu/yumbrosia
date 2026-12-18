@@ -1,10 +1,11 @@
 import type { LocalDate } from '../domain/dates';
 import type { ActivityLevel, GoalDirection, Sex } from '../domain/energy';
-import type { Basis, Portion } from '../domain/foods';
+import type { Basis, FoodSnapshot, Portion, Quantity } from '../domain/foods';
 import type { Nutrients } from '../domain/nutrients';
 import type { OffProductData } from '../domain/offProduct';
 
 export type { DiaryEntry } from '../domain/diary';
+export type { Recipe, RecipeIngredient, CookState } from '../domain/recipes';
 export type { GoalPlan } from '../domain/goals';
 
 /** Riga chiave/valore della tabella meta. */
@@ -30,9 +31,11 @@ export interface MetaValues {
 export interface AppSettings {
   /** Ricerche e codici a barre su Open Food Facts (unica richiesta di rete esterna). */
   offEnabled: boolean;
+  /** Le calorie dell'attività fisica si aggiungono all'obiettivo del giorno. */
+  activityInBudget: boolean;
 }
 
-export const DEFAULT_SETTINGS: AppSettings = { offEnabled: true };
+export const DEFAULT_SETTINGS: AppSettings = { offEnabled: true, activityInBudget: false };
 
 export type MetaKey = keyof MetaValues;
 
@@ -107,6 +110,66 @@ export interface OffProductRow {
   fetchedAt: string;
   data: OffProductData;
   overrides?: { nutrients: Nutrients; updatedAt: string };
+}
+
+/** Pasto salvato: un insieme di voci da aggiungere di nuovo con un tocco (copie dei valori). */
+export interface SavedMeal {
+  id: string;
+  name: string;
+  items: SavedMealItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SavedMealItem = { kind: 'food'; food: FoodSnapshot; quantity: Quantity } | { kind: 'quick'; label: string; nutrients: Nutrients };
+
+/** Una pesata al giorno: l'id è la data. */
+export interface WeightEntry {
+  id: string;
+  date: LocalDate;
+  kg: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const MEASUREMENT_KINDS = ['vita', 'fianchi', 'petto', 'collo', 'braccio', 'coscia'] as const;
+export type MeasurementKind = (typeof MEASUREMENT_KINDS)[number];
+export const MEASUREMENT_LABEL: Record<MeasurementKind, string> = {
+  vita: 'Vita',
+  fianchi: 'Fianchi',
+  petto: 'Petto',
+  collo: 'Collo',
+  braccio: 'Braccio',
+  coscia: 'Coscia',
+};
+
+/** Una misura per tipo e giorno: l'id è "tipo:data". */
+export interface Measurement {
+  id: string;
+  date: LocalDate;
+  kind: MeasurementKind;
+  cm: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WaterEntry {
+  id: string;
+  date: LocalDate;
+  ml: number;
+  createdAt: string;
+}
+
+/** Attività inserita a mano: le calorie le indica l'utente (nessuna stima inventata). */
+export interface Activity {
+  id: string;
+  date: LocalDate;
+  name: string;
+  minutes: number | null;
+  kcal: number;
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface DayInfo {
