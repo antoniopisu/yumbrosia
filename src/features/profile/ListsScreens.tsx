@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, Archive, ArchiveRestore, ExternalLink, Plus } from 
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { db, newId } from '../../data/db';
-import { useCustomFoods, useMealSlots, useOffProducts, useUsav } from '../../data/hooks';
+import { useCustomFoods, useMealSlots, useOffProducts } from '../../data/hooks';
+import { useUsav } from '../../data/catalog';
 import { OFF_ATTRIBUTION, OFF_LICENSE_URL } from '../../services/off/config';
 import type { MealSlot } from '../../data/types';
 import { formatLongDate, parseLocalDate } from '../../domain/dates';
@@ -130,6 +131,18 @@ export function CustomFoodsScreen() {
   );
 }
 
+const SOFTWARE: readonly (readonly [string, string])[] = [
+  ['React e React DOM', 'MIT'],
+  ['Dexie (IndexedDB)', 'Apache 2.0'],
+  ['wouter (navigazione)', 'Unlicense'],
+  ['Lucide (icone)', 'ISC'],
+  ['MiniSearch (ricerca)', 'MIT'],
+  ['Zod (validazione)', 'MIT'],
+  ['zxing-wasm (codici a barre)', 'MIT'],
+  ['ZXing-C++ (motore di lettura)', 'Apache 2.0'],
+  ['Workbox (funzionamento offline)', 'MIT'],
+];
+
 export function SourcesScreen() {
   const usav = useUsav();
   const offProducts = useOffProducts();
@@ -172,6 +185,11 @@ export function SourcesScreen() {
         <a href={OFF_LICENSE_URL} target="_blank" rel="noreferrer noopener" className="flex min-h-11 items-center gap-2 px-4 py-2.5 text-accent">
           Open Database License (ODbL) <ExternalLink className="size-4" aria-hidden="true" />
         </a>
+      </Section>
+      <Section title="Software" footer="Librerie incluse nell’app (nessuna viene scaricata da internet). Formule e valori di riferimento: Mifflin-St Jeor 1990, EFSA, Reg. (UE) 1169/2011.">
+        {SOFTWARE.map(([name, license]) => (
+          <Row key={name} label={name} value={license} />
+        ))}
       </Section>
     </Screen>
   );

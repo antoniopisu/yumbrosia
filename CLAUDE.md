@@ -13,7 +13,7 @@ Nessun backend: tutti i dati personali stanno in IndexedDB sul dispositivo.
 | `npm run typecheck` | TypeScript su app (`tsconfig.json`) e config/script (`tsconfig.node.json`) |
 | `npm test` | unit test Vitest (jsdom, fake-indexeddb, fuso `Europe/Rome`) |
 | `npm run build` | build di produzione in `dist/` con service worker e CSP |
-| `npm run e2e` | Playwright su WebKit con profilo iPhone 15 (richiede la build) |
+| `npm run e2e` | Playwright su WebKit con profilo iPhone 15 (richiede la build), compreso il controllo axe-core in chiaro e scuro |
 | `npm run check` | tutto quanto sopra, in ordine |
 | `npm run icons` | rigenera le icone PNG in `public/icons/` |
 | `npm run import:usav` | scarica (se manca) l'Excel svizzero, verifica l'impronta, converte in `src/data/usav/usav-data.json` (`-- --check` per solo validare) |
@@ -102,6 +102,11 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
   palette validata (`--chart-1..3`), divergente blu/grigio/arancio per l'aderenza (niente rosso: tono neutro).
   Palette verificata con lo script del metodo dataviz (CVD e contrasto; in chiaro 2 colori < 3:1 → etichette
   dirette e tabella obbligatorie).
+- **Caricamento pigro**: in `src/app/App.tsx` solo Oggi, barra, guida e banner sono nel codice iniziale; le altre
+  schermate sono `lazy`. Zod, MiniSearch, il client OFF e la banca dati svizzera si caricano solo da Aggiungi,
+  Backup e ricette: non importarli da `data/hooks.ts` né da Oggi (il catalogo è in `data/catalog.ts`).
+- **Accessibilità**: `tests/e2e/a11y.spec.ts` fallisce su violazioni axe gravi o critiche (`AXE_ALL=1` per vedere
+  anche le minori). Il nome accessibile di un pulsante deve contenere il testo visibile (WCAG 2.5.3).
 - **Tempi**: `nowIso()` è strettamente crescente nella sessione (ordinamenti e "togli l'ultima" senza ambiguità).
 - **Cancellazione totale**: elimina solo il database `yumbrosia` (non le cache dell'app né altri database).
 - **Obiettivi**: `goalPlans` con `startDate`; un piano nello stesso giorno sostituisce il precedente; l'obiettivo di un
@@ -172,12 +177,12 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 4. ✅ Open Food Facts e codice a barre
 5. ✅ Ricette, pasti salvati, peso, acqua, attività
 6. ✅ Grafici, riepiloghi, stima adattiva
-7. Accessibilità, prestazioni, rifiniture, README
+7. ✅ Accessibilità, prestazioni, rifiniture, README
 
-## Da fare in fase 7 (prestazioni)
+## Prestazioni (fase 7)
 
-- Il bundle principale è ~605 KB (186 KB gzip): caricare in modo pigro Zod, MiniSearch, il caricatore USAV e il
-  client OFF. Il lettore di codici (JS 43 KB + wasm 959 KB) è già separato; il wasm è in precache per l'uso offline.
+- Codice iniziale ~383 KB (121 KB gzip, era 646/196): soprattutto React e Dexie. Zod in un pezzo separato
+  (~92 KB), catalogo/ricerca ~23 KB, grafici ~29 KB, lettore di codici 43 KB + wasm 959 KB (in precache).
 
 ## Verificabile solo su iPhone reale
 

@@ -1,6 +1,7 @@
 import { Search, Trash2 } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useFoodCatalog, useFoodUsage } from '../../data/hooks';
+import { useFoodUsage } from '../../data/hooks';
+import { useFoodCatalog } from '../../data/catalog';
 import type { FoodUsage } from '../../data/types';
 import { formatNumber } from '../../domain/format';
 import { nutrientsFor, snapshotOf, SOURCE_LABEL, unitOptions, type Food, type FoodSnapshot, type Quantity } from '../../domain/foods';

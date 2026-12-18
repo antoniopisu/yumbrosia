@@ -1,7 +1,5 @@
-import { ChevronLeft } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useId } from 'react';
-import { Link } from 'wouter';
 import { db } from '../../data/db';
 import { useSettings } from '../../data/hooks';
 import { setMeta } from '../../data/meta';
@@ -10,16 +8,11 @@ import { formatNumber } from '../../domain/format';
 import { OFF_CLIENT_ID } from '../../services/off/config';
 import { Button } from '../../ui/Button';
 import { Screen } from '../../ui/Screen';
+import { BackToProfile } from './BackToProfile';
+
+export { BackToProfile };
 import { showToast } from '../../ui/toast';
 
-export function BackToProfile() {
-  return (
-    <Link href="/profilo" className="-ml-2 inline-flex min-h-11 items-center gap-0.5 pr-3 text-accent">
-      <ChevronLeft className="size-6" aria-hidden="true" />
-      Profilo
-    </Link>
-  );
-}
 
 function OffToggle() {
   const settings = useSettings();

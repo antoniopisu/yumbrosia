@@ -2,7 +2,7 @@ import { Star, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { addFoodEntry, deleteEntry, restoreEntries, updateEntry } from '../../data/diary';
 import { useFoodUsage, useMealSlots, useOffProduct } from '../../data/hooks';
-import { offRowToFood } from '../../data/offProducts';
+import { offRowToFood } from '../../data/offFood';
 import { OffProductPanel } from '../off/OffProductPanel';
 import type { DiaryEntry } from '../../data/types';
 import { toggleFavorite } from '../../data/usage';

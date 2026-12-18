@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useProfile, useWeightGoal } from '../../data/hooks';
+import { useProfile, useWeightGoal, useWeights } from '../../data/hooks';
 import { deleteWeightGoal, saveWeightGoal } from '../../data/profile';
 import type { Profile, WeightGoal } from '../../data/types';
 import { addDays, formatLongDate, isLocalDate, todayLocal } from '../../domain/dates';
@@ -13,9 +13,9 @@ import { Screen } from '../../ui/Screen';
 import { showToast } from '../../ui/toast';
 import { Notice } from './forms';
 
-function Editor({ profile, existing }: { profile: Profile | null; existing: WeightGoal | null }) {
+function Editor({ profile, existing, latestKg }: { profile: Profile | null; existing: WeightGoal | null; latestKg: number | null }) {
   const today = todayLocal();
-  const [startWeight, setStartWeight] = useState<number | null>(existing?.startWeightKg ?? profile?.weightKg ?? null);
+  const [startWeight, setStartWeight] = useState<number | null>(existing?.startWeightKg ?? latestKg ?? profile?.weightKg ?? null);
   const [targetWeight, setTargetWeight] = useState<number | null>(existing?.targetWeightKg ?? null);
   const [targetDate, setTargetDate] = useState<string>(existing?.targetDate ?? addDays(today, 12 * 7));
   const [dirty, setDirty] = useState(false);
@@ -111,10 +111,11 @@ function Editor({ profile, existing }: { profile: Profile | null; existing: Weig
 export function WeightGoalScreen() {
   const profile = useProfile();
   const goal = useWeightGoal();
+  const weights = useWeights();
   if (profile === undefined || goal === undefined) return null;
   return (
     <Screen title="Obiettivo di peso" leading={<BackLink href="/profilo" label="Profilo" />}>
-      <Editor key={goal?.id ?? 'nuovo'} profile={profile} existing={goal} />
+      <Editor key={goal?.id ?? 'nuovo'} profile={profile} existing={goal} latestKg={weights?.[weights.length - 1]?.kg ?? null} />
     </Screen>
   );
 }

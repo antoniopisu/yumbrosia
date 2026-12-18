@@ -62,7 +62,7 @@ export function WaterCard({ date, targetMl }: { date: LocalDate; targetMl: numbe
         <Button variant="secondary" className="!px-2 whitespace-nowrap" onClick={() => add(500)}>
           +500 ml
         </Button>
-        <Button variant="secondary" className="!px-2 whitespace-nowrap" onClick={() => setCustom(true)} aria-label="Aggiungi un’altra quantità d’acqua">
+        <Button variant="secondary" className="!px-2 whitespace-nowrap" onClick={() => setCustom(true)} aria-label="Altro: scegli quanta acqua aggiungere">
           <Plus className="size-5" aria-hidden="true" /> Altro
         </Button>
       </div>

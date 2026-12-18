@@ -60,7 +60,7 @@ export interface Profile {
   /** Sesso usato solo per la formula del metabolismo basale. */
   sex: Sex;
   heightCm: number;
-  /** Peso indicato nel profilo (lo storico dei pesi arriva con la fase 5). */
+  /** Peso indicato nell'onboarding; per i ricalcoli si usa la pesata più recente, se c'è. */
   weightKg: number;
   activity: ActivityLevel;
   direction: GoalDirection;

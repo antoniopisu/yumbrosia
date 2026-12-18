@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useGoalPlans, useProfile } from '../../data/hooks';
+import { useGoalPlans, useProfile, useWeights } from '../../data/hooks';
 import { deleteGoalPlan, saveGoalPlan } from '../../data/profile';
 import type { Profile } from '../../data/types';
 import { compareLocalDates, formatLongDate, isLocalDate, todayLocal, type LocalDate } from '../../domain/dates';
@@ -48,7 +48,7 @@ function WeekdayEditor({ value, onChange }: { value: GoalPlan['weekdays']; onCha
   );
 }
 
-function Editor({ profile, plans }: { profile: Profile | null; plans: GoalPlan[] }) {
+function Editor({ profile, plans, latestWeight }: { profile: Profile | null; plans: GoalPlan[]; latestWeight: { kg: number; date: LocalDate } | null }) {
   const today = todayLocal();
   const current = planForDate(plans, today);
   const [startDate, setStartDate] = useState<string>(today);
@@ -60,7 +60,9 @@ function Editor({ profile, plans }: { profile: Profile | null; plans: GoalPlan[]
 
   const validDate = isLocalDate(startDate);
   const age = profile && validDate ? ageOn(profile.birthDate, startDate) : null;
-  const body = profile && age !== null ? { weightKg: profile.weightKg, heightCm: profile.heightCm, age, sex: profile.sex } : null;
+  // Peso più recente registrato in Progressi, altrimenti quello del profilo.
+  const weightKg = latestWeight?.kg ?? profile?.weightKg ?? null;
+  const body = profile && age !== null && weightKg !== null ? { weightKg, heightCm: profile.heightCm, age, sex: profile.sex } : null;
   const proposal = profile && body ? proposeGoals({ ...body, activity: profile.activity, direction: profile.direction }) : null;
   const bmr = body ? bmrMifflin(body) : null;
   const targets = targetsFromDraft(draft);
@@ -79,7 +81,7 @@ function Editor({ profile, plans }: { profile: Profile | null; plans: GoalPlan[]
       input.calc = {
         bmr: proposal.bmr,
         tdee: proposal.tdee,
-        weightKg: profile.weightKg,
+        weightKg: body?.weightKg ?? profile.weightKg,
         heightCm: profile.heightCm,
         age,
         sex: profile.sex,
@@ -126,7 +128,8 @@ function Editor({ profile, plans }: { profile: Profile | null; plans: GoalPlan[]
             ) : null}
           </dl>
           <p className="mt-2 text-footnote text-text-2">
-            Mifflin-St Jeor: {bmrFormulaText(body, (n) => formatNumber(n, 1))}. Dati dal profilo, età al {formatLongDate(startDate as LocalDate)}.
+            Mifflin-St Jeor: {bmrFormulaText(body, (n) => formatNumber(n, 1))}.{' '}
+            {latestWeight ? `Peso della pesata del ${formatLongDate(latestWeight.date)}` : 'Peso del profilo'}, età al {formatLongDate(startDate as LocalDate)}.
           </p>
           {proposal ? (
             <Button
@@ -171,9 +174,11 @@ function Editor({ profile, plans }: { profile: Profile | null; plans: GoalPlan[]
 
 export function GoalsScreen() {
   const profile = useProfile();
+  const weights = useWeights();
   const plans = useGoalPlans();
   const today = todayLocal();
-  if (profile === undefined || plans === undefined) return null;
+  if (profile === undefined || plans === undefined || weights === undefined) return null;
+  const latest = weights[weights.length - 1];
   const current = planForDate(plans, today);
   const history = [...plans].sort((a, b) => compareLocalDates(b.startDate, a.startDate));
 
@@ -186,7 +191,7 @@ export function GoalsScreen() {
       ) : (
         <p className="-mt-3 text-subhead text-text-2">Nessun obiettivo impostato.</p>
       )}
-      <Editor key={current?.id ?? 'nessuno'} profile={profile} plans={plans} />
+      <Editor key={current?.id ?? 'nessuno'} profile={profile} plans={plans} latestWeight={latest ? { kg: latest.kg, date: latest.date } : null} />
 
       {history.length > 0 ? (
         <section>

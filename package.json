@@ -1,7 +1,7 @@
 {
   "name": "yumbrosia",
   "private": true,
-  "version": "0.6.0",
+  "version": "1.0.0",
   "description": "Diario personale di calorie, macro e obiettivi. PWA per iPhone, dati solo sul dispositivo.",
   "type": "module",
   "engines": {
@@ -33,6 +33,7 @@
     "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",

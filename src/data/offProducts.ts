@@ -6,28 +6,13 @@ import { offClient, type OffClient } from '../services/off/client';
 import { customFoodToFood } from './customFoods';
 import { db, nowIso } from './db';
 import { getMeta } from './meta';
+import { offRowToFood } from './offFood';
 import { DEFAULT_SETTINGS, type AppSettings, type OffProductRow } from './types';
+
+export { offRowToFood };
 
 export async function getSettings(): Promise<AppSettings> {
   return { ...DEFAULT_SETTINGS, ...(await getMeta('settings')) };
-}
-
-/** Il prodotto come alimento dell'app: dati originali più eventuali correzioni locali. */
-export function offRowToFood(row: OffProductRow): Food {
-  const d = row.data;
-  const food: Food = {
-    ref: `off:${row.barcode}`,
-    source: 'off',
-    name: d.name,
-    basis: d.basis,
-    nutrients: row.overrides?.nutrients ?? d.nutrients,
-    density: null,
-    portions: d.portions,
-    sourceVersion: `del ${row.fetchedAt.slice(0, 10).split('-').reverse().join('/')}`,
-  };
-  if (d.brand) food.brand = d.brand;
-  if (d.qualifiers && !row.overrides) food.qualifiers = d.qualifiers;
-  return food;
 }
 
 /** Salva (o aggiorna) un prodotto consultato, conservando le correzioni locali già fatte. */
