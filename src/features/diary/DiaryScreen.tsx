@@ -10,7 +10,7 @@ import { formatNumber } from '../../domain/format';
 import { describeQuantity, type FoodSnapshot, type Quantity } from '../../domain/foods';
 import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
-import { TextField } from '../../ui/fields';
+import { Select, TextField } from '../../ui/fields';
 import { FoodIcon } from '../../ui/FoodIcon';
 import { totalText } from '../../ui/nutrition';
 import { Screen } from '../../ui/Screen';
@@ -78,13 +78,13 @@ function CopySheet({ target, meals, fromDate, onClose }: { target: CopyTarget; m
         {!target.keepMeal ? (
           <label className="flex flex-col gap-1">
             <span className="text-subhead font-medium">Nel pasto</span>
-            <select value={mealId} onChange={(e) => setMealId(e.target.value)} className="min-h-11 rounded-xl bg-surface-2 px-3 text-text">
+            <Select value={mealId} onChange={(e) => setMealId(e.target.value)}>
               {meals.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : null}
         <p className="text-footnote text-text-2">Le voci vengono aggiunte a quelle già presenti, con gli stessi valori.</p>

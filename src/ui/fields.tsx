@@ -1,8 +1,34 @@
-import { useId, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useId, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { formatNumber, parseDecimal } from '../domain/format';
 
+/**
+ * Altezza fissa di 44 px e aspetto nativo disattivato: su iPhone Safari ignora l'altezza
+ * dei controlli con aspetto nativo (select e date) e li disegna più bassi degli altri campi.
+ */
 const inputClass =
-  'min-h-11 w-full rounded-xl bg-surface-2 px-3 py-2 text-text placeholder:text-text-2 focus:outline-3 focus:outline-accent';
+  'h-11 w-full appearance-none rounded-xl bg-surface-2 px-3 text-text placeholder:text-text-2 focus:outline-3 focus:outline-accent';
+
+interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  /** Sfondo: surface-2 dentro le card, surface sullo sfondo della pagina. */
+  tone?: 'surface' | 'surface-2';
+  children: ReactNode;
+}
+
+/** Menu a tendina alto quanto gli altri campi, con freccia propria (quella nativa è disattivata). */
+export function Select({ tone = 'surface-2', className = '', children, ...props }: SelectProps) {
+  return (
+    <span className={`relative flex min-w-0 ${className}`}>
+      <select
+        {...props}
+        className={`h-11 w-full min-w-0 appearance-none truncate rounded-xl pr-9 pl-3 text-text ${tone === 'surface' ? 'bg-surface' : 'bg-surface-2'}`}
+      >
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-2" aria-hidden="true" />
+    </span>
+  );
+}
 
 interface NumberFieldProps {
   label: string;

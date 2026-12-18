@@ -8,7 +8,7 @@ import { relativeDayLabel } from '../../domain/dates';
 import { emptyNutrients } from '../../domain/nutrients';
 import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
-import { NumberField, TextField } from '../../ui/fields';
+import { NumberField, Select, TextField } from '../../ui/fields';
 import { Sheet } from '../../ui/Sheet';
 import { showToast } from '../../ui/toast';
 
@@ -82,13 +82,13 @@ export function QuickAddSheet({ mode, onClose }: { mode: Mode; onClose: () => vo
         {meals ? (
           <label className="flex flex-col gap-1">
             <span className="text-subhead font-medium">Pasto · {relativeDayLabel(date)}</span>
-            <select value={mealId} onChange={(e) => setMealId(e.target.value)} className="min-h-11 rounded-xl bg-surface-2 px-3 text-text">
+            <Select value={mealId} onChange={(e) => setMealId(e.target.value)}>
               {meals.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : null}
       </div>

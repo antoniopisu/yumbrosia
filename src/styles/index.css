@@ -96,6 +96,12 @@
     font-size: max(16px, 1rem);
   }
 
+  /* Su iPhone il valore delle date è centrato e il campo vuoto si accorcia: allineati agli altri campi. */
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.4em;
+  }
+
   button,
   a {
     touch-action: manipulation;

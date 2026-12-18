@@ -10,6 +10,7 @@ import { SOURCE_LABEL, type Food } from '../../domain/foods';
 import { Button } from '../../ui/Button';
 import { FoodIcon } from '../../ui/FoodIcon';
 import { Screen } from '../../ui/Screen';
+import { Select } from '../../ui/fields';
 import { FoodSheet } from '../foods/FoodSheet';
 import { QuickAddSheet } from './QuickAddSheet';
 
@@ -107,17 +108,13 @@ export function AddScreen() {
         {meals ? (
           <label className="flex items-center gap-2 text-subhead">
             <span className="text-text-2">Pasto</span>
-            <select
-              value={mealId}
-              onChange={(e) => setMealOverride(e.target.value)}
-              className="min-h-11 flex-1 rounded-xl bg-surface px-3 text-text"
-            >
+            <Select tone="surface" className="flex-1" value={mealId} onChange={(e) => setMealOverride(e.target.value)}>
               {meals.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : null}
         <div className="relative">

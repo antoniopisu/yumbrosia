@@ -10,7 +10,7 @@ import type { BaseUnit, Portion } from '../../domain/foods';
 import { estimateKcal, NUTRIENT_INFO, NUTRIENT_KEYS, emptyNutrients, type Nutrients } from '../../domain/nutrients';
 import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
-import { Choice, NumberField, TextField } from '../../ui/fields';
+import { Choice, NumberField, Select, TextField } from '../../ui/fields';
 import { Screen } from '../../ui/Screen';
 import { showToast } from '../../ui/toast';
 import { BackLink } from '../../ui/BackLink';
@@ -111,15 +111,15 @@ function Editor({ existing, initialName }: { existing: CustomFood | undefined; i
               <TextField label="Nome porzione" value={portionLabel} onChange={setPortionLabel} required />
               <div className="flex items-end gap-1">
                 <NumberField label="Peso (facoltativo)" value={portionAmount} onChange={setPortionAmount} min={0} />
-                <select
+                <Select
                   aria-label="Unità della porzione"
+                  className="w-20 shrink-0"
                   value={portionUnit}
                   onChange={(e) => setPortionUnit(e.target.value === 'ml' ? 'ml' : 'g')}
-                  className="min-h-11 rounded-xl bg-surface-2 px-2 text-text"
                 >
                   <option value="g">g</option>
                   <option value="ml">ml</option>
-                </select>
+                </Select>
               </div>
             </div>
           ) : null}

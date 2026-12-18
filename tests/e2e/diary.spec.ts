@@ -23,6 +23,12 @@ test('aggiunta, modifica ed eliminazione con annulla; i dati restano dopo il ria
   await page.getByRole('searchbox', { name: 'Cerca un alimento' }).fill('mela cruda');
   await page.getByRole('button', { name: /^Mela, cruda/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Aggiungi al diario' });
+  // Quantità e unità affiancate devono avere la stessa altezza (44 px).
+  const quantityBox = await sheet.getByLabel('Quantità').boundingBox();
+  const unitBox = await sheet.getByLabel('Unità').boundingBox();
+  expect(quantityBox?.height).toBe(44);
+  expect(unitBox?.height).toBe(quantityBox?.height);
+  expect(unitBox?.y).toBe(quantityBox?.y);
   await sheet.getByLabel('Quantità').fill('150');
   await expect(sheet.getByRole('row', { name: 'Energia 78 kcal' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Aggiungi', exact: true }).click();

@@ -11,7 +11,7 @@ import { nutrientsFor, SOURCE_LABEL, unitOptions, type Food, type FoodSnapshot, 
 import { estimateKcal } from '../../domain/nutrients';
 import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
-import { NumberField } from '../../ui/fields';
+import { NumberField, Select } from '../../ui/fields';
 import { FoodIcon } from '../../ui/FoodIcon';
 import { NutrientTable } from '../../ui/nutrition';
 import { Sheet } from '../../ui/Sheet';
@@ -133,21 +133,20 @@ export function FoodSheet({ mode, onClose, onAdded }: { mode: Mode; onClose: () 
           <div className="min-w-0 flex-1">
             <label className="flex flex-col gap-1">
               <span className="text-subhead font-medium">Unità</span>
-              <select
+              <Select
                 value={unitKey}
                 onChange={(e) => {
                   const next = options.find((o) => o.key === e.target.value);
                   setUnitKey(e.target.value);
                   if (next) setAmount(next.defaultAmount);
                 }}
-                className="min-h-11 w-full rounded-xl bg-surface-2 px-3 text-text"
               >
                 {options.map((o) => (
                   <option key={o.key} value={o.key}>
                     {o.key.startsWith('porzione:') ? `${o.label} (${formatNumber(food.portions[Number(o.key.split(':')[1])]?.amount ?? 0, 1)} ${food.basis.unit})` : o.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
         </div>
@@ -167,13 +166,13 @@ export function FoodSheet({ mode, onClose, onAdded }: { mode: Mode; onClose: () 
         {meals ? (
           <label className="flex flex-col gap-1">
             <span className="text-subhead font-medium">Pasto · {relativeDayLabel(date)}</span>
-            <select value={mealId} onChange={(e) => setMealId(e.target.value)} className="min-h-11 rounded-xl bg-surface-2 px-3 text-text">
+            <Select value={mealId} onChange={(e) => setMealId(e.target.value)}>
               {meals.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : null}
 
