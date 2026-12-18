@@ -1,4 +1,4 @@
-import { BookText, HardDrive, Info, Scale, ShieldCheck, Smartphone, Target, User, UtensilsCrossed, Utensils } from 'lucide-react';
+import { BookText, DatabaseBackup, HardDrive, Info, Scale, ShieldCheck, Smartphone, Target, User, UtensilsCrossed, Utensils } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useGoalPlans, useProfile, useWeightGoal } from '../../data/hooks';
 import { formatLongDate, todayLocal } from '../../domain/dates';
@@ -117,6 +117,7 @@ export function ProfileScreen() {
       <StorageSection />
 
       <Section title="Dati">
+        <Row icon={<DatabaseBackup className="size-5" />} label="Backup e ripristino" detail="Esporta, importa, cancella" href="/profilo/backup" />
         <Row icon={<ShieldCheck className="size-5" />} label="Privacy" detail="Dove stanno i tuoi dati" href="/profilo/privacy" />
         <Row icon={<BookText className="size-5" />} label="Fonti dei dati" detail="Banca dati svizzera dei valori nutritivi" href="/profilo/fonti" />
       </Section>

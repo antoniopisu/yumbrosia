@@ -64,6 +64,15 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
   I totali con dati mancanti si mostrano come "≥ X". Le voci del diario contengono una copia (`FoodSnapshot`)
   dell'alimento: modificare o eliminare l'alimento non cambia lo storico.
 - **Unità**: g ↔ ml solo con densità nota (126 alimenti svizzeri la hanno); porzioni sempre in unità di base.
+- **Backup** (`src/data/backup/`): formato JSON versionato (`app`, `kind`, `format`, `schemaVersion`,
+  `appVersion`, `exportedAt`, `data`), validato con Zod prima di toccare i dati. **Ogni nuova tabella con dati
+  dell'utente va aggiunta a `backupDataSchema` (con `.default([])`), a `createBackup` e ad `applyBackup`**, con
+  test del ciclo esporta/importa. Import in UNA transazione Dexie (sostituzione o unione; nell'unione vince
+  `updatedAt`/`createdAt` più recente, altrimenti resta il dato presente). Backup con schema più recente: rifiutati.
+  Cifratura: PBKDF2-HMAC-SHA256 600.000 iterazioni + AES-GCM 256, sale 16 byte e IV 12 byte nuovi a ogni export.
+  Esportazione in due tocchi (Prepara → Salva) perché `navigator.share` richiede un tocco recente.
+  `meta` non va nel backup: contiene solo stato del dispositivo (installazione, persist, ultimo backup).
+- **Cancellazione totale**: elimina solo il database `yumbrosia` (non le cache dell'app né altri database).
 - **Obiettivi**: `goalPlans` con `startDate`; un piano nello stesso giorno sostituisce il precedente; l'obiettivo di un
   giorno è l'ultimo piano con data ≤ giorno, più l'eventuale valore del giorno della settimana (0 = lunedì).
 
@@ -112,6 +121,10 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
   Limiti: 15 letture prodotto/min e 10 ricerche/min per IP; possibile ban IP; 503 per limiti globali.
   CORS: `Access-Control-Allow-Origin: *` su world.openfoodfacts.org; `X-User-Agent` è tra gli header ammessi.
   Licenze: ODbL (database), DbCL (contenuti), CC BY-SA (immagini). Staging: world.openfoodfacts.net (auth off/off).
+- Backup (verificato il 18/12/2026): OWASP Password Storage Cheat Sheet, PBKDF2-HMAC-SHA256 600.000 iterazioni;
+  MDN AesGcmParams, IV di 96 bit unico per ogni cifratura; MDN Navigator.share, file con `canShare({files})`,
+  `AbortError` se l'utente annulla, `NotAllowedError` senza interazione recente. Versione iOS del supporto ai file
+  non leggibile su MDN: si rileva a runtime con download come ripiego.
 - Scanner: `zxing-wasm` (MIT) build `zxing-wasm/reader` (~1 MB wasm). Di default scarica il wasm da jsDelivr:
   usare `prepareZXingModule({ overrides: { locateFile } })` con il file incluso nel bundle. Serve `'wasm-unsafe-eval'` in CSP.
 
@@ -119,7 +132,7 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 
 1. ✅ Base, PWA, database, CI/deploy, guida installazione
 2. ✅ Importazione alimenti, ricerca, profilo, obiettivi, diario
-3. Backup e ripristino
+3. ✅ Backup e ripristino
 4. Open Food Facts e codice a barre
 5. Ricette, pasti salvati, peso, acqua, attività
 6. Grafici, riepiloghi, stima adattiva
@@ -132,5 +145,6 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 ## Verificabile solo su iPhone reale
 
 Installazione e modalità standalone, separazione dei dati Safari/app, esito di `persist()`,
-barra di stato in chiaro/scuro, safe area, fotocamera, foglio di condivisione, VoiceOver,
+barra di stato in chiaro/scuro, safe area, fotocamera, foglio di condivisione (Salva in File / iCloud), scelta
+del file di backup dall'app File, VoiceOver,
 aggiornamento in standalone, avvio offline dall'icona.

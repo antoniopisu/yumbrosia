@@ -18,6 +18,10 @@ export interface MetaValues {
   installChoice: { choice: 'browser'; at: string };
   /** Esito dell'ultima richiesta di archiviazione persistente. */
   persist: { granted: boolean; at: string };
+  /** Ultimo backup esportato (condiviso o scaricato) da questo dispositivo. */
+  lastBackup: { at: string; encrypted: boolean };
+  /** Promemoria del backup rimandato fino a questa data (esclusa). */
+  backupSnooze: { until: string };
 }
 
 export type MetaKey = keyof MetaValues;

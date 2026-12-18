@@ -3,6 +3,7 @@ import { Redirect, Route, Router, Switch } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { useProfile } from '../data/hooks';
 import { AddScreen } from '../features/add/AddScreen';
+import { BackupScreen } from '../features/backup/BackupScreen';
 import { DiaryScreen } from '../features/diary/DiaryScreen';
 import { CustomFoodEditor } from '../features/foods/CustomFoodEditor';
 import { InstallGuide, InstallGuideContent } from '../features/install/InstallGuide';
@@ -49,6 +50,7 @@ function Routes() {
       <Route path="/profilo/pasti" component={MealsScreen} />
       <Route path="/profilo/alimenti" component={CustomFoodsScreen} />
       <Route path="/profilo/fonti" component={SourcesScreen} />
+      <Route path="/profilo/backup" component={BackupScreen} />
       <Route path="/profilo/privacy" component={PrivacyScreen} />
       <Route path="/profilo/installazione" component={InstallInfoScreen} />
       <Route>

@@ -8,6 +8,7 @@ import { targetsForDate } from '../../domain/goals';
 import { totalText } from '../../ui/nutrition';
 import { Ring } from '../../ui/Ring';
 import { Screen } from '../../ui/Screen';
+import { BackupReminder } from '../backup/BackupReminder';
 
 function MacroBar({ label, budget, incomplete }: { label: string; budget: Remaining; incomplete: boolean }) {
   const pct = Math.min(budget.progress, 1) * 100;
@@ -50,6 +51,7 @@ export function TodayScreen() {
 
   return (
     <Screen title="Oggi" subtitle={dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}>
+      <BackupReminder />
       <section aria-labelledby="budget-title" className="flex flex-col items-center rounded-2xl bg-surface px-4 pt-6 pb-5">
         <h2 id="budget-title" className="sr-only">
           Calorie di oggi

@@ -42,6 +42,7 @@ const PAIRS: readonly [string, string][] = [
   ['accent-text', 'accent'],
   ['accent-on-soft', 'accent-soft'],
   ['danger', 'surface'],
+  ['bg', 'danger'],
   ['success', 'surface'],
 ];
 

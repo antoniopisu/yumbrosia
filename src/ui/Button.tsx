@@ -1,11 +1,12 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'plain';
+type Variant = 'primary' | 'secondary' | 'plain' | 'danger';
 
 const variants: Record<Variant, string> = {
   primary: 'bg-accent text-accent-text font-semibold active:opacity-80',
   secondary: 'bg-accent-soft text-accent-on-soft font-semibold active:opacity-80',
   plain: 'text-accent font-medium active:opacity-60',
+  danger: 'bg-danger text-bg font-semibold active:opacity-80',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

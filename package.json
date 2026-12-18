@@ -1,7 +1,7 @@
 {
   "name": "yumbrosia",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Diario personale di calorie, macro e obiettivi. PWA per iPhone, dati solo sul dispositivo.",
   "type": "module",
   "engines": {
