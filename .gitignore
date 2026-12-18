@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+.claude/
+
+# File sorgente scaricati (es. Excel della banca dati svizzera): si rigenerano con gli script
+data/raw/
+
+# Mai dati personali reali nel repository
+yumbrosia-backup-*
+yumbrosia-diario-*
+*.yumbrosia
