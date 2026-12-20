@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChartLine, Plus, Ruler, Scale } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { db } from '../../data/db';
 import { useActivities, useMeasurements, useRecentWater, useWeights } from '../../data/hooks';
 import { deleteWeight, saveMeasurements, saveWeight } from '../../data/phase5';
@@ -13,6 +13,7 @@ import { useEditingGuard } from '../../services/pwa/editingGuard';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { NumberField, TextField } from '../../ui/fields';
+import { preloadable } from '../../ui/preloadable';
 import { Screen } from '../../ui/Screen';
 import { Sheet } from '../../ui/Sheet';
 import { showToast } from '../../ui/toast';
@@ -264,8 +265,8 @@ function WeekSummary() {
   );
 }
 
-// Grafici, riepilogo e stima adattiva: caricati solo quando si apre questa schermata.
-const ChartsPanel = lazy(() => import('../charts/ChartsPanel'));
+// Grafici, riepilogo e stima adattiva: un pezzo a parte, caricato in sottofondo subito dopo questa schermata.
+const ChartsPanel = preloadable(() => import('../charts/ChartsPanel').then((m) => m.default));
 
 export function ProgressScreen() {
   const any = useLiveQuery(async () => (await db.weights.count()) + (await db.diaryEntries.count()) + (await db.water.count()), []);

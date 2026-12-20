@@ -19,6 +19,9 @@ export default defineConfig({
     baseURL: BASE_URL,
     locale: 'it-IT',
     timezoneId: 'Europe/Rome',
+    // Animazioni ridotte: alla chiusura dei pannelli non resta la copia che scivola via, con testi doppi.
+    // Le animazioni vere hanno un test apposito (fluidity.spec.ts).
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure',
   },
   webServer: {

@@ -33,6 +33,12 @@ export interface UsavData {
 }
 
 let cache: Promise<UsavData> | null = null;
+let ready: UsavData | null = null;
+
+/** La banca dati se è già stata caricata in questa sessione, senza attese; altrimenti null. */
+export function peekUsav(): UsavData | null {
+  return ready;
+}
 
 /** Carica e valida la banca dati svizzera (una sola volta per sessione). */
 export function loadUsav(): Promise<UsavData> {
@@ -41,7 +47,8 @@ export function loadUsav(): Promise<UsavData> {
     if (!response.ok) throw new Error(`Banca dati non disponibile (HTTP ${response.status})`);
     const dataset = usavDatasetSchema.parse(await response.json());
     const foods = dataset.foods.map((f) => usavFoodToFood(f, dataset.source.version));
-    return { source: dataset.source, foods, byRef: new Map(foods.map((f) => [f.ref, f])) };
+    ready = { source: dataset.source, foods, byRef: new Map(foods.map((f) => [f.ref, f])) };
+    return ready;
   })().catch((error: unknown) => {
     cache = null;
     throw error;

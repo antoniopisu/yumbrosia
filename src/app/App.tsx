@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, type ComponentType } from 'react';
-import { Redirect, Route, Router, Switch } from 'wouter';
+import { lazy, Suspense, useDeferredValue, useEffect, type ComponentType } from 'react';
+import { Redirect, Route, Router, Switch, useLocation } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { useProfile } from '../data/hooks';
 import { InstallGuide, InstallGuideContent } from '../features/install/InstallGuide';
@@ -7,28 +7,33 @@ import { BackToProfile } from '../features/profile/BackToProfile';
 import { TodayScreen } from '../features/today/TodayScreen';
 import { useToday } from '../services/clock';
 import { ensurePersistOnce } from '../services/storage';
+import { preloadable, preloadLater, startPreloading } from '../ui/preloadable';
 import { Screen } from '../ui/Screen';
 import { Toaster } from '../ui/toast';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TabBar } from './TabBar';
 import { UpdateBanner } from './UpdateBanner';
 import { useInstallGate } from './useInstallGate';
+import { useScrollMemory } from './useScrollMemory';
 
 /**
- * Le schermate diverse da Oggi si caricano quando servono: l'avvio resta leggero.
- * Tutti i pezzi sono nella cache del service worker, quindi funzionano anche offline.
+ * Le schermate diverse da Oggi non sono nel codice iniziale: l'avvio resta leggero. Dopo l'avvio si caricano in
+ * sottofondo, in quest'ordine (prima i tab), così al primo tocco sono già pronte. Tutti i pezzi sono nella cache
+ * del service worker, quindi funzionano anche offline.
  */
-function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
-  return lazy(() => load().then((m) => ({ default: m[name] })));
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K): ComponentType {
+  return preloadable(() => load().then((m) => m[name]));
 }
 
 const DiaryScreen = page(() => import('../features/diary/DiaryScreen'), 'DiaryScreen');
 const AddScreen = page(() => import('../features/add/AddScreen'), 'AddScreen');
+// Banca dati svizzera e indice di ricerca pronti prima di aprire Aggiungi.
+preloadLater(() => import('../data/catalog').then((m) => m.warmFoodCatalog()));
+const ProgressScreen = page(() => import('../features/progress/ProgressScreen'), 'ProgressScreen');
+const ProfileScreen = page(() => import('../features/profile/ProfileScreen'), 'ProfileScreen');
 const CustomFoodEditor = page(() => import('../features/foods/CustomFoodEditor'), 'CustomFoodEditor');
 const RecipeEditor = page(() => import('../features/recipes/RecipeEditor'), 'RecipeEditor');
 const RecipesScreen = page(() => import('../features/recipes/RecipeEditor'), 'RecipesScreen');
-const ProgressScreen = page(() => import('../features/progress/ProgressScreen'), 'ProgressScreen');
-const ProfileScreen = page(() => import('../features/profile/ProfileScreen'), 'ProfileScreen');
 const ProfileDataScreen = page(() => import('../features/profile/ProfileDataScreen'), 'ProfileDataScreen');
 const GoalsScreen = page(() => import('../features/profile/GoalsScreen'), 'GoalsScreen');
 const WeightGoalScreen = page(() => import('../features/profile/WeightGoalScreen'), 'WeightGoalScreen');
@@ -38,7 +43,17 @@ const SourcesScreen = page(() => import('../features/profile/ListsScreens'), 'So
 const SavedMealsScreen = page(() => import('../features/savedMeals/SavedMeals'), 'SavedMealsScreen');
 const BackupScreen = page(() => import('../features/backup/BackupScreen'), 'BackupScreen');
 const PrivacyScreen = page(() => import('../features/profile/PrivacyScreen'), 'PrivacyScreen');
-const Onboarding = page(() => import('../features/onboarding/Onboarding'), 'Onboarding');
+// Serve solo al primo avvio: niente caricamento in sottofondo.
+const Onboarding = lazy(() => import('../features/onboarding/Onboarding').then((m) => ({ default: m.Onboarding })));
+
+/**
+ * Posizione differita: React disegna la schermata nuova in secondo piano e, se il suo codice non è ancora
+ * arrivato, lascia visibile quella di prima invece di mostrare "Caricamento…".
+ */
+function useSmoothHashLocation(...args: Parameters<typeof useHashLocation>): [string, ReturnType<typeof useHashLocation>[1]] {
+  const [location, navigate] = useHashLocation(...args);
+  return [useDeferredValue(location), navigate];
+}
 
 function InstallInfoScreen() {
   return (
@@ -98,11 +113,17 @@ function Routes() {
 
 function Shell() {
   const profile = useProfile();
+  const [location] = useLocation();
   // Al cambio di giorno (mezzanotte o app riaperta il mattino dopo) si ridisegna tutto con la data nuova.
   useToday();
+  useScrollMemory(location);
   useEffect(() => {
     void ensurePersistOnce();
   }, []);
+  const ready = Boolean(profile);
+  useEffect(() => {
+    if (ready) startPreloading();
+  }, [ready]);
 
   if (profile === undefined) return <Loading />;
   return (
@@ -130,7 +151,7 @@ export function App() {
   if (gate.state === 'loading') return <Loading />;
   if (gate.state === 'guide') return <InstallGuide onContinueInBrowser={gate.continueInBrowser} />;
   return (
-    <Router hook={useHashLocation}>
+    <Router hook={useSmoothHashLocation}>
       <Shell />
     </Router>
   );

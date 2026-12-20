@@ -73,8 +73,14 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
   Icone: Lucide (ISC), incluse nel bundle. Nessuna immagine dei prodotti: solo icone per categoria.
   Nei pannelli (`Sheet`, `<dialog>` nativo) il campo da mettere a fuoco usa `autoFocus` dei nostri campi, che
   aggiungono `data-autofocus`: `showModal()` altrimenti porterebbe il focus sul pulsante Chiudi.
+  Chiusura animata senza toccare chi usa `Sheet`: allo smontaggio ne scivola via una copia inerte
+  (`[data-sheet-exit]`, aria-hidden, nessun tocco) mentre la vera è già tolta; Esc passa da `onClose` come Chiudi.
+  Nei test e2e le animazioni sono ridotte (`reducedMotion` in `playwright.config.ts`), tranne in `fluidity.spec.ts`.
   Macronutrienti sempre con gli stessi colori: proteine `--chart-1`, carboidrati `--chart-2`, grassi `--chart-3`;
   oltre l'obiettivo il colore è `--chart-above` (arancio, mai rosso). Negativi con il segno meno tipografico (−).
+- **Scorrimento**: lo gestisce l'app (`src/app/useScrollMemory.ts`, `history.scrollRestoration = 'manual'`): una
+  schermata nuova si apre dall'inizio; tornando alla pagina sopra, a quella da cui si era venuti o con Indietro del
+  browser si ritrova la posizione. Nessuno stato "Caricamento…" visibile mentre si leggono i dati: spazio vuoto.
 - **Lingua**: interfaccia, commenti e messaggi di commit in italiano.
 - **Import con estensione `.ts`**: solo nei file condivisi con gli script Node (`src/domain/nutrients.ts`,
   `src/data/usav/schema.ts`), perché Node esegue il TypeScript senza bundler.
@@ -110,8 +116,13 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
   Palette verificata con lo script del metodo dataviz (CVD e contrasto; in chiaro 2 colori < 3:1 → etichette
   dirette e tabella obbligatorie).
 - **Caricamento pigro**: in `src/app/App.tsx` solo Oggi, barra, guida e banner sono nel codice iniziale; le altre
-  schermate sono `lazy`. Zod, MiniSearch, il client OFF e la banca dati svizzera si caricano solo da Aggiungi,
-  Backup e ricette: non importarli da `data/hooks.ts` né da Oggi (il catalogo è in `data/catalog.ts`).
+  schermate sono `preloadable` (`src/ui/preloadable.tsx`), non `lazy`: dopo l'avvio si caricano in sottofondo, una
+  alla volta nei momenti liberi (prima i tab, poi banca dati e indice di ricerca, poi le sottopagine), e se sono già
+  arrivate si disegnano senza Suspense. `React.lazy` da solo terrebbe il "Caricamento…" per almeno 300 ms
+  (`FALLBACK_THROTTLE_MS` di React). Il router usa una posizione differita (`useDeferredValue`): se un pezzo non è
+  ancora arrivato resta visibile la schermata precedente. Zod, MiniSearch, il client OFF e la banca dati svizzera
+  restano fuori dal codice iniziale: non importarli da `data/hooks.ts` né da Oggi (il catalogo è in `data/catalog.ts`).
+  L'indice di ricerca si costruisce una volta e si riusa finché non cambiano alimenti personali, prodotti o ricette.
 - **Accessibilità**: `tests/e2e/a11y.spec.ts` fallisce su violazioni axe gravi o critiche (`AXE_ALL=1` per vedere
   anche le minori). Il nome accessibile di un pulsante deve contenere il testo visibile (WCAG 2.5.3).
 - **Tempi**: `nowIso()` è strettamente crescente nella sessione (ordinamenti e "togli l'ultima" senza ambiguità).
@@ -193,6 +204,9 @@ scripts/        script Node (TypeScript eseguito direttamente da Node ≥ 24); u
 
 - Codice iniziale ~383 KB (121 KB gzip, era 646/196): soprattutto React e Dexie. Zod in un pezzo separato
   (~92 KB), catalogo/ricerca ~23 KB, grafici ~29 KB, lettore di codici 43 KB + wasm 959 KB (in precache).
+- Fluidità (20/12/2026, WebKit con profilo iPhone 15 e 120 giorni di dati): prima apertura di una schermata da
+  ~310 ms ("Caricamento…") a 15–30 ms; cambio di schermata successivo 15–30 ms; nessun fotogramma perso scrivendo
+  nella ricerca. Script di misura fuori dal repository: ripeterle con Playwright se cambia la navigazione.
 
 ## Verificabile solo su iPhone reale
 

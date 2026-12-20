@@ -59,12 +59,16 @@ export function useFoodUsage(): Map<string, FoodUsage> | undefined {
   return useLiveQuery(async () => new Map((await db.foodUsage.toArray()).map((u) => [u.ref, u])), []);
 }
 
+export const queryCustomFoods = async (): Promise<CustomFood[]> => (await db.customFoods.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+export const queryOffProducts = (): Promise<OffProductRow[]> => db.offProducts.orderBy('fetchedAt').reverse().toArray();
+export const queryRecipes = async (): Promise<Recipe[]> => (await db.recipes.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+
 export function useCustomFoods(): CustomFood[] | undefined {
-  return useLiveQuery(async () => (await db.customFoods.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'it')), []);
+  return useLiveQuery(queryCustomFoods, []);
 }
 
 export function useOffProducts(): OffProductRow[] | undefined {
-  return useLiveQuery(() => db.offProducts.orderBy('fetchedAt').reverse().toArray(), []);
+  return useLiveQuery(queryOffProducts, []);
 }
 
 export function useOffProduct(barcode: string | null): OffProductRow | null | undefined {
@@ -76,7 +80,7 @@ export function useSettings(): AppSettings | undefined {
 }
 
 export function useRecipes(): Recipe[] | undefined {
-  return useLiveQuery(async () => (await db.recipes.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'it')), []);
+  return useLiveQuery(queryRecipes, []);
 }
 
 export function useSavedMeals(): SavedMeal[] | undefined {

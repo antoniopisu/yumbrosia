@@ -232,11 +232,8 @@ export function DiaryScreen() {
         </section>
       ) : null}
 
-      {meals === undefined || entries === undefined ? (
-        <p className="text-text-2" role="status">
-          Caricamento…
-        </p>
-      ) : (
+      {/* I pasti arrivano dal database in pochi millisecondi: nessun "Caricamento…" che lampeggia. */}
+      {meals === undefined || entries === undefined ? null : (
         <ul className="flex flex-col gap-3" aria-label="Pasti">
           {meals.map((meal) => {
             const items = entries.filter((e) => e.mealId === meal.id);

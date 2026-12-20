@@ -35,16 +35,20 @@ export function TabBar() {
               <Link
                 href={tab.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-[0.6875rem] font-medium ${
+                className={`group flex min-h-14 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-[0.6875rem] font-medium transition-opacity duration-150 active:opacity-60 ${
                   active ? 'text-accent' : 'text-text-2'
                 }`}
               >
+                {/* Al tocco l'icona si stringe un poco: la risposta si vede subito, prima del cambio di schermata. */}
                 {isAdd ? (
-                  <span className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-text" aria-hidden="true">
+                  <span
+                    className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-text transition-transform duration-150 group-active:scale-90"
+                    aria-hidden="true"
+                  >
                     <Plus className="size-5" strokeWidth={2.5} />
                   </span>
                 ) : (
-                  <span className="flex size-8 items-center justify-center" aria-hidden="true">
+                  <span className="flex size-8 items-center justify-center transition-transform duration-150 group-active:scale-90" aria-hidden="true">
                     <Icon className="size-6" strokeWidth={active ? 2.25 : 1.75} />
                   </span>
                 )}
